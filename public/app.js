@@ -1,7 +1,11 @@
 'use strict';
 {
-const CATS = { Food:'#e9734a', Coffee:'#9a6a4b', Groceries:'#3f9a59', Gas:'#3f7fd1', Shopping:'#b95ad6', Fun:'#e0a020', Health:'#d6456a', Bills:'#6b6fd8', Other:'#8a8a8a' };
-const SPEND_CATS = ['Food','Coffee','Groceries','Gas','Shopping','Fun','Health','Other'];
+const DEFAULT_CATS = [['Food','#e9734a'],['Coffee','#9a6a4b'],['Groceries','#3f9a59'],['Gas','#3f7fd1'],['Shopping','#b95ad6'],['Fun','#e0a020'],['Health','#d6456a'],['Bills','#6b6fd8'],['Other','#8a8a8a']].map(([name, color]) => ({ name, color }));
+const PALETTE = ['#e9734a','#9a6a4b','#3f9a59','#3f7fd1','#b95ad6','#e0a020','#d6456a','#6b6fd8','#1f9e9a','#c0582f','#5b7d2a','#8a8a8a'];
+const catColor = n => (S.cats || DEFAULT_CATS).find(c => c.name === n)?.color || '#8a8a8a';
+const spendCats = () => (S.cats || DEFAULT_CATS).filter(c => c.name !== 'Bills').map(c => c.name);
+const ACCT_TYPES = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit: 'Credit card', loan: 'Loan' };
+const isDebt = a => a && (a.type === 'credit' || a.type === 'loan');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -16,7 +20,19 @@ const CACHE = 'paydar.cache.v1';
 
 /* ---------- state + sync ---------- */
 let S = { rev: 0, goal: 0, tx: [], bucket: [], bills: [] };
+// Fill in anything an older copy of the data is missing (accounts, categories, settings).
+function migrate(s) {
+  if (!Array.isArray(s.accounts) || !s.accounts.length) s.accounts = [
+    { id: 'chk', name: 'Checking', type: 'checking', start: 0, primary: true },
+    { id: 'sav', name: 'Savings', type: 'savings', start: 0 }];
+  if (!s.accounts.some(a => a.primary)) (s.accounts.find(a => a.type === 'checking') || s.accounts[0]).primary = true;
+  if (!Array.isArray(s.cats) || !s.cats.length) s.cats = DEFAULT_CATS.map(c => ({ ...c }));
+  if (s.cushion == null) s.cushion = 0;
+  s.tx ||= []; s.bucket ||= []; s.bills ||= [];
+  return s;
+}
 try { const c = JSON.parse(localStorage.getItem(CACHE) || localStorage.getItem('roundup.cache.v1') || 'null'); if (c && Array.isArray(c.tx)) S = c; } catch {}
+migrate(S);
 let pending = [];          // actions not yet confirmed by the server (replayed on conflict)
 let saving = false, undoSnap = null;
 
@@ -28,7 +44,7 @@ async function pull() {
     const r = await fetch('api/state', { cache: 'no-store' });
     if (!r.ok) throw 0;
     const srv = await r.json();
-    S = srv; pending.forEach(f => f(S)); cache(); render(); setSync('');
+    S = migrate(srv); pending.forEach(f => f(S)); cache(); render(); setSync('');
     if (pending.length) push();
     runAutopay();
   } catch { setSync('Offline'); }
@@ -40,7 +56,7 @@ async function push() {
   try {
     const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
     if (r.status === 409) {               // another device saved first: take theirs, redo ours on top
-      const srv = await r.json(); S = srv; pending.forEach(f => f(S)); cache(); render();
+      const srv = await r.json(); S = migrate(srv); pending.forEach(f => f(S)); cache(); render();
       saving = false; return push();
     }
     if (!r.ok) throw 0;
@@ -51,7 +67,7 @@ async function push() {
 }
 // Every change goes through act(): it runs now, and again on top of fresh data if there was a conflict.
 function act(fn, msg) {
-  undoSnap = JSON.stringify({ goal: S.goal, tx: S.tx, bucket: S.bucket, bills: S.bills });
+  undoSnap = JSON.stringify({ goal: S.goal, tx: S.tx, bucket: S.bucket, bills: S.bills, accounts: S.accounts, cats: S.cats, cushion: S.cushion, debts: S.debts, tax: S.tax });
   fn(S); pending.push(fn); cache(); render(); push();
   if (msg) toast(msg);
 }
@@ -64,16 +80,31 @@ $('undo').onclick = () => {
 function toast(m) { $('toastTxt').textContent = m; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 5000); }
 
 /* ---------- money math ---------- */
+// Money moves between accounts. Every transaction is one or two (account, +/- cents) moves.
+const primary = () => S.accounts.find(a => a.primary) || S.accounts[0];
+const savingsAcct = () => S.accounts.find(a => a.type === 'savings') || primary();
+function moves(x) {
+  const p = primary().id, sv = savingsAcct().id;
+  if (x.type === 'inc') return [[x.acct || p, x.amt]];
+  if (x.type === 'exp') return [[x.acct || p, -x.amt]];
+  if (x.type === 'xfer') return [[x.from, -x.amt], [x.to, x.amt]];
+  if (x.type === 'save') return [[p, -x.amt], [sv, x.amt]];      // older data
+  if (x.type === 'wd') return [[sv, -x.amt], [p, x.amt]];
+  return [];
+}
+// Balance of each account. Cards and loans count what you owe as a negative.
+function balances() {
+  const b = {};
+  for (const a of S.accounts) b[a.id] = isDebt(a) ? -(a.start || 0) : (a.start || 0);
+  for (const x of S.tx) for (const [id, d] of moves(x)) if (id in b) b[id] += d;
+  return b;
+}
+const owed = (a, b = balances()) => -(b[a.id] || 0);
 function totals() {
-  let bal = 0, sav = 0;
-  for (const x of S.tx) {
-    if (x.type === 'inc') bal += x.amt;
-    else if (x.type === 'exp') bal -= x.amt;
-    else if (x.type === 'save') { bal -= x.amt; sav += x.amt; }
-    else if (x.type === 'wd') { bal += x.amt; sav -= x.amt; }
-  }
-  const bucket = S.bucket.reduce((a, b) => a + b.amt, 0);
-  return { bal: bal - bucket, sav, bucket };   // bucket money is held out of the balance
+  const b = balances(), bucket = S.bucket.reduce((a, x) => a + x.amt, 0);
+  const sav = S.accounts.filter(a => a.type === 'savings').reduce((t, a) => t + b[a.id], 0);
+  const debt = S.accounts.filter(isDebt).reduce((t, a) => t + Math.max(0, -b[a.id]), 0);
+  return { bal: b[primary().id] - bucket, sav, bucket, debt, b };   // bucket money is held out of the balance
 }
 /* ---------- bills & paychecks ---------- */
 // item: {id, kind:'bill'|'income', name, amt, freq, next:'YYYY-MM-DD', anchor:day, auto, done, history:[{due,date,amt,tx,skipped}]}
@@ -100,7 +131,8 @@ function timeline(days = 30) {
   const end = dstr(new Date(Date.now() + days * 864e5)), ev = [];
   for (const x of items()) {
     let due = x.next, n = 0;
-    while (due && due <= end && n++ < 60) { ev.push({ x, due }); due = advance(x, due); }
+    if (x.acct && x.acct !== primary().id) continue;          // only money moving through the main account
+    while (due && due <= end && (!x.end || due <= x.end) && n++ < 60) { ev.push({ x, due }); due = advance(x, due); }
   }
   ev.sort((a, b) => a.due.localeCompare(b.due) || (a.x.kind === 'bill' ? -1 : 1));   // bills before pay on the same day
   let run = totals().bal, low = run, lowAt = today();
@@ -137,11 +169,15 @@ function periods() {
 function settle(s, id, due, amt, ids) {
   const x = s.bills.find(z => z.id === id);
   if (!x || x.next !== due) return;          // already handled on another device
-  const tx = { id: ids.tx, ts: Date.now(), type: x.kind === 'income' ? 'inc' : 'exp', amt, cat: x.kind === 'income' ? 'Income' : 'Bills', note: x.name, date: ids.date || today(), bill: id, due };
+  const from = x.acct || primary().id, base = { id: ids.tx, ts: Date.now(), amt, note: x.name, date: ids.date || today(), bill: id, due };
+  // a bill linked to a card or loan is a payment: money moves from checking to that debt
+  const tx = x.kind === 'income' ? { ...base, type: 'inc', cat: 'Income', acct: from }
+    : x.debt && s.accounts.some(a => a.id === x.debt) ? { ...base, type: 'xfer', from, to: x.debt, cat: x.cat || 'Bills' }
+    : { ...base, type: 'exp', cat: x.cat || 'Bills', acct: from };
   s.tx.push(tx);
   if (x.kind !== 'income' && roundUp(amt)) s.bucket.push({ id: ids.b, tx: ids.tx, amt: roundUp(amt) });
   x.history = (x.history || []).concat({ due, date: tx.date, amt, tx: ids.tx });
-  x.next = advance(x, due); if (!x.next) x.done = true;
+  x.next = advance(x, due); if (!x.next || (x.end && x.next > x.end)) x.done = true;
 }
 function skip(s, id, due) {
   const x = s.bills.find(z => z.id === id);
@@ -189,13 +225,20 @@ function suggest(mode, q) {
 }
 
 /* ---------- render ---------- */
+// How a transaction looks from the main (checking) account's point of view.
+function txView(x) {
+  const p = primary().id, mv = moves(x), mine = mv.find(m => m[0] === p);
+  const acctName = id => S.accounts.find(a => a.id === id)?.name || '';
+  if (x.type === 'exp') return { col: catColor(x.cat), label: (x.cat || '?')[0], sign: '−', where: x.acct && x.acct !== p ? acctName(x.acct) : '' };
+  if (x.type === 'inc') return { col: '#148a63', label: '+', sign: '+', where: x.acct && x.acct !== p ? acctName(x.acct) : '' };
+  const [from, to] = [mv[0][0], mv[1][0]];
+  return { col: x.bill ? catColor(x.cat || 'Bills') : '#d8326e', label: x.bill ? (x.cat || 'B')[0] : '→', sign: mine ? (mine[1] > 0 ? '+' : '−') : '', where: `${acctName(from)} → ${acctName(to)}` };
+}
 function txRow(x) {
-  const col = x.type === 'exp' ? (CATS[x.cat] || '#888') : x.type === 'inc' ? '#148a63' : x.type === 'save' ? '#d8326e' : '#3f7fd1';
-  const label = x.type === 'inc' ? '+' : x.type === 'save' ? '→' : x.type === 'wd' ? '←' : (x.cat || '?')[0];
-  const sign = x.type === 'inc' || x.type === 'wd' ? '+' : x.type === 'save' ? '' : '−';
+  const { col, label, sign, where } = txView(x);
   const ru = S.bucket.find(b => b.tx === x.id);
   return `<button class="row" data-tx="${esc(x.id)}"><span class="ic" style="background:${col}">${esc(label)}</span>
-    <span class="mid"><b>${esc(x.note || x.cat)}</b><span class="muted">${esc(short(x.date))}${ru ? ' · +' + fmt(ru.amt) + ' rounded' : ''}</span></span>
+    <span class="mid"><b>${esc(x.note || x.cat)}</b><span class="muted">${esc(short(x.date))}${where ? ' · ' + esc(where) : ''}${ru ? ' · +' + fmt(ru.amt) + ' rounded' : ''}</span></span>
     <span class="amt money ${sign === '+' ? 'pos' : ''}">${sign}${fmt(x.amt)}</span></button>`;
 }
 const sorted = () => S.tx.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
@@ -229,6 +272,7 @@ function render() {
     : `<div class="empty">Nothing yet.<br><button class="link" data-sheet="add" data-mode="inc">Add your starting balance</button></div>`;
   renderBills(tl);
   renderHist();
+  renderMore();
 }
 let billView = 'pay', payIdx = 0;
 function renderBills(tl) {
@@ -317,6 +361,19 @@ function renderPay() {
   $('bills').innerHTML = html;
 }
 
+function renderMore() {
+  const b = balances(), live = S.accounts.filter(a => !a.archived);
+  const groups = [['Cash and bank', live.filter(a => !isDebt(a))], ['Cards', live.filter(a => a.type === 'credit')], ['Loans', live.filter(a => a.type === 'loan')]];
+  const cash = live.filter(a => !isDebt(a)).reduce((t, a) => t + b[a.id], 0), debt = live.filter(isDebt).reduce((t, a) => t + Math.max(0, -b[a.id]), 0);
+  $('netWorth').textContent = debt ? `${fmt(cash)} in accounts · ${fmt(debt)} owed` : '';
+  $('accts').innerHTML = groups.filter(g => g[1].length).map(([t, list]) => `<div class="date">${t}</div><div class="list">${list.map(a => {
+    const v = isDebt(a) ? -b[a.id] : b[a.id];
+    return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
+      <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
+  const tools = [['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
+  $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
+}
+
 function renderHist() {
   const q = $('q').value.trim().toLowerCase();
   const list = sorted().filter(x => !q || (x.note + ' ' + x.cat).toLowerCase().includes(q));
@@ -332,7 +389,7 @@ $('q').oninput = renderHist;
 
 /* ---------- tabs ---------- */
 function tab(name) {
-  for (const v of ['home', 'bills', 'history']) $('v-' + v).hidden = v !== name;
+  for (const v of ['home', 'bills', 'history', 'more']) $('v-' + v).hidden = v !== name;
   document.querySelectorAll('nav [data-tab]').forEach(b => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -350,14 +407,16 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet()
 
 const SHEETS = {
   add(mode = 'exp') {
-    let cat = 'Food', picked = null;
+    let cat = spendCats()[0] || 'Other', picked = null, acct = primary().id;
+    const payFrom = S.accounts.filter(a => !a.archived && a.type !== 'savings' && a.type !== 'loan');
     const draw = () => {
       openSheet(`<div class="seg"><button data-m="exp" aria-pressed="${mode === 'exp'}">Spent</button><button data-m="inc" aria-pressed="${mode === 'inc'}">Got money</button></div>
         <input class="field" id="aNote" placeholder="${mode === 'exp' ? 'Where / what? e.g. Starbucks' : 'From? e.g. Paycheck'}" autocomplete="off" autocapitalize="words" enterkeyhint="next">
         <div class="sugs" id="aSug"></div>
         <div class="amtIn">$<input id="aAmt" inputmode="decimal" placeholder="0.00" aria-label="Amount" enterkeyhint="done"></div>
         <div class="hint" id="aHint"></div>
-        ${mode === 'exp' ? `<div class="chips">${SPEND_CATS.map(c => `<button data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div>` : ''}
+        ${mode === 'exp' ? `<div class="chips">${spendCats().map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('')}</div>` : ''}
+        ${payFrom.length > 1 ? `<label class="l">${mode === 'exp' ? 'Paid with' : 'Into'}</label><div class="opts">${payFrom.map(a => `<button data-a="${esc(a.id)}" aria-pressed="${a.id === acct}">${esc(a.name)}</button>`).join('')}</div>` : ''}
         <div class="drow2"><label class="l" for="aDate">Date</label><input class="field" id="aDate" type="date" value="${today()}" max="${today()}"></div>
         <button class="go" id="aGo" disabled>${mode === 'exp' ? 'Add expense' : 'Add to balance'}</button>`, 'aNote');
       const hint = () => {
@@ -365,7 +424,8 @@ const SHEETS = {
         $('aGo').disabled = !c;
         $('aHint').textContent = mode !== 'exp' || !c ? '' : r ? `+${fmt(r)} to your round-up bucket` : 'Even dollar, no round-up';
       };
-      const setCat = c => { if (mode !== 'exp' || !SPEND_CATS.includes(c)) return; cat = c; $('sheetBody').querySelectorAll('[data-c]').forEach(z => z.setAttribute('aria-pressed', z.dataset.c === c)); };
+      $('sheetBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { acct = b.dataset.a; $('sheetBody').querySelectorAll('[data-a]').forEach(z => z.setAttribute('aria-pressed', z === b)); });
+      const setCat = c => { if (mode !== 'exp' || !spendCats().includes(c)) return; cat = c; $('sheetBody').querySelectorAll('[data-c]').forEach(z => z.setAttribute('aria-pressed', z.dataset.c === c)); };
       const pick = m => {
         picked = m; $('aNote').value = m.name; setCat(m.cat);
         $('aAmt').value = (m.amt / 100).toFixed(2); hint(); showSug();
@@ -390,10 +450,10 @@ const SHEETS = {
         const note = $('aNote').value.trim(), id = uid(), bid = uid(), ts = Date.now();
         const d = /^\d{4}-\d\d-\d\d$/.test($('aDate').value) ? $('aDate').value : today();
         closeSheet();
-        if (mode === 'inc') return act(s => { s.tx.push({ id, ts, type: 'inc', amt: c, cat: 'Income', note: note || 'Money in', date: d }); }, `Added ${fmt(c)}`);
+        if (mode === 'inc') return act(s => { s.tx.push({ id, ts, type: 'inc', amt: c, cat: 'Income', note: note || 'Money in', date: d, acct }); }, `Added ${fmt(c)}`);
         const r = roundUp(c);
         act(s => {
-          s.tx.push({ id, ts, type: 'exp', amt: c, cat, note: note || cat, date: d });
+          s.tx.push({ id, ts, type: 'exp', amt: c, cat, note: note || cat, date: d, acct });
           if (r) s.bucket.push({ id: bid, tx: id, amt: r });
         }, r ? `${fmt(c)} spent · ${fmt(r)} to bucket` : `${fmt(c)} spent`);
       };
@@ -411,7 +471,8 @@ const SHEETS = {
     $('sWd').onclick = () => {
       const c = toC($('sAmt').value); if (!c || c > T.sav) { $('sAmt').focus(); return; }
       closeSheet(); const id = uid(), d = today(), ts = Date.now();
-      act(s => { s.tx.push({ id, ts, type: 'wd', amt: c, cat: 'Savings', note: 'From savings', date: d }); }, `${fmt(c)} back to balance`);
+      const from = savingsAcct().id, to = primary().id;
+      act(s => { s.tx.push({ id, ts, type: 'xfer', from, to, amt: c, cat: 'Savings', note: 'From savings', date: d }); }, `${fmt(c)} back to balance`);
     };
     $('sG').onclick = () => { const c = toC($('sGoal').value); closeSheet(); act(s => { s.goal = c; }, 'Goal saved'); };
   },
@@ -473,30 +534,277 @@ const SHEETS = {
   },
   tx(id) {
     const x = S.tx.find(z => z.id === id); if (!x) return;
-    const ru = S.bucket.find(b => b.tx === id);
-    openSheet(`<h3>${esc(x.note || x.cat)}</h3>
-      <p class="muted" style="margin:-8px 0 16px">${esc(x.cat)} · ${esc(short(x.date))} · <span class="money">${fmt(x.amt)}</span>${ru ? ` · ${fmt(ru.amt)} in bucket` : ''}</p>
-      <button class="go danger" id="tDel">Delete</button><button class="go alt" id="tClose">Close</button>`);
-    $('tClose').onclick = closeSheet;
+    const ru = S.bucket.find(b => b.tx === id), isX = x.type === 'xfer' || x.type === 'save' || x.type === 'wd';
+    const accts = S.accounts.filter(a => !a.archived);
+    let cat = x.cat, acct = x.acct || primary().id;
+    const opt = (list, cur, key) => list.map(v => `<button data-${key}="${esc(v.id ?? v)}" aria-pressed="${(v.id ?? v) === cur}">${esc(v.name ?? v)}</button>`).join('');
+    openSheet(`<h3>Edit ${x.type === 'inc' ? 'income' : isX ? 'transfer' : 'expense'}</h3>
+      <label class="l" for="eN">Name</label><input class="field" id="eN" value="${esc(x.note || '')}">
+      <label class="l" for="eA">Amount</label><input class="field" id="eA" inputmode="decimal" value="${(x.amt / 100).toFixed(2)}">
+      <label class="l" for="eD">Date</label><input class="field" id="eD" type="date" value="${esc(x.date)}">
+      ${x.type === 'exp' ? `<label class="l">Category</label><div class="opts">${opt(S.cats.map(c => c.name), cat, 'ec')}</div>` : ''}
+      ${!isX && accts.length > 1 ? `<label class="l">Account</label><div class="opts">${opt(accts, acct, 'ea')}</div>` : ''}
+      ${ru ? `<p class="muted" style="margin:0 0 12px">${fmt(ru.amt)} of this is in your round-up bucket</p>` : ''}
+      <button class="go" id="eGo">Save</button>
+      <button class="go danger" id="tDel">Delete</button>`);
+    const wire = (k, set) => $('sheetBody').querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => { set(b.dataset[k]); $('sheetBody').querySelectorAll(`[data-${k}]`).forEach(z => z.setAttribute('aria-pressed', z === b)); });
+    wire('ec', v => cat = v); wire('ea', v => acct = v);
+    $('eGo').onclick = () => {
+      const amt = toC($('eA').value), d = $('eD').value, n = $('eN').value.trim();
+      if (!amt) return $('eA').focus(); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return $('eD').focus();
+      closeSheet();
+      act(s => {
+        const t = s.tx.find(z => z.id === id); if (!t) return;
+        Object.assign(t, { amt, date: d, note: n || t.note });
+        if (t.type === 'exp') t.cat = cat;
+        if (t.type === 'exp' || t.type === 'inc') t.acct = acct;
+        // keep the round-up in step with the new amount
+        const k = s.bucket.find(b => b.tx === id);
+        if (k && t.type === 'exp') { const r = roundUp(amt); if (r) k.amt = r; else s.bucket = s.bucket.filter(b => b !== k); }
+      }, 'Saved');
+    };
     $('tDel').onclick = () => { closeSheet(); act(s => { s.tx = s.tx.filter(z => z.id !== id); s.bucket = s.bucket.filter(k => k.tx !== id); if (x.bill) { const b = s.bills.find(z => z.id === x.bill); if (b) {
         b.history = (b.history || []).filter(h => h.tx !== id);
         // if this was the latest payment, put the bill back to due
         if (x.due && (b.done || b.next === advance(b, x.due))) { b.next = x.due; b.done = false; }
       } } }, 'Deleted'); };
   },
-  more() {
-    openSheet(`<h3>More</h3>
-      <a class="go alt" style="display:grid;place-items:center;text-decoration:none" href="api/export">Download backup (JSON)</a>
-      <button class="go alt" id="close">Close</button>`);
-    $('close').onclick = closeSheet;
-  }
+  account(id) {
+    const a = S.accounts.find(z => z.id === id), b = balances();
+    let type = a?.type || 'checking';
+    const cur = a ? (isDebt(a) ? owed(a, b) : b[a.id]) : 0;
+    const draw = () => {
+      const debt = type === 'credit' || type === 'loan';
+      const keep = k => $(k) ? $(k).value : null;
+      const v = { n: keep('aN') ?? a?.name ?? '', bal: keep('aB') ?? (a ? (cur / 100).toFixed(2) : ''), apr: keep('aR') ?? (a?.apr ?? ''), min: keep('aM') ?? (a?.min ? (a.min / 100).toFixed(2) : ''), lim: keep('aL') ?? (a?.limit ? (a.limit / 100).toFixed(2) : '') };
+      openSheet(`<h3>${a ? 'Edit account' : 'New account'}</h3>
+        <label class="l" for="aN">Name</label><input class="field" id="aN" value="${esc(v.n)}" placeholder="${debt ? 'Capital One' : 'Checking'}">
+        <label class="l">Type</label><div class="opts">${Object.entries(ACCT_TYPES).map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === type}">${t}</button>`).join('')}</div>
+        <label class="l" for="aB">${debt ? 'Amount owed right now' : 'Balance right now'}</label><input class="field" id="aB" inputmode="decimal" value="${esc(v.bal)}" placeholder="$0.00">
+        ${debt ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label class="l" for="aR">APR %</label><input class="field" id="aR" inputmode="decimal" value="${esc(v.apr)}" placeholder="29.99"></div>
+          <div><label class="l" for="aM">Minimum payment</label><input class="field" id="aM" inputmode="decimal" value="${esc(v.min)}" placeholder="$0.00"></div></div>
+          ${type === 'credit' ? `<label class="l" for="aL">Credit limit</label><input class="field" id="aL" inputmode="decimal" value="${esc(v.lim)}" placeholder="optional">` : ''}` : ''}
+        <button class="go" id="aGo">${a ? 'Save' : 'Add account'}</button>
+        ${a && !a.primary ? `<button class="go danger" id="aDel">${S.tx.some(x => moves(x).some(m => m[0] === a.id)) ? 'Archive account' : 'Delete account'}</button>` : ''}`, a ? null : 'aN');
+      $('sheetBody').querySelectorAll('[data-t]').forEach(z => z.onclick = () => { type = z.dataset.t; draw(); });
+      $('aGo').onclick = () => {
+        const n = $('aN').value.trim(); if (!n) return $('aN').focus();
+        const raw = parseFloat(String($('aB').value).replace(/[$,\s]/g, '')), want = isFinite(raw) ? Math.round(raw * 100) : 0;
+        const apr = $('aR') ? parseFloat($('aR').value) : NaN, min = $('aM') ? toC($('aM').value) : 0, limit = $('aL') ? toC($('aL').value) : 0;
+        const nid = uid(); closeSheet();
+        act(s => {
+          let x = s.accounts.find(z => z.id === id);
+          if (!x) { x = { id: nid, start: 0 }; s.accounts.push(x); }
+          Object.assign(x, { name: n, type, apr: isFinite(apr) ? apr : undefined, min: min || undefined, limit: limit || undefined, needsBalance: false });
+          // set the opening balance so today's balance comes out to what was entered
+          const now = balances.call(null), have = isDebt(x) ? -(now[x.id] ?? 0) : (now[x.id] ?? 0);
+          x.start = (x.start || 0) + (want - have);
+        }, a ? 'Account saved' : `${n} added`);
+      };
+      if ($('aDel')) $('aDel').onclick = () => { closeSheet(); act(s => {
+        const used = s.tx.some(x => moves(x).some(m => m[0] === id));
+        if (used) s.accounts.find(z => z.id === id).archived = true; else s.accounts = s.accounts.filter(z => z.id !== id);
+        s.bills.forEach(bl => { if (bl.debt === id) delete bl.debt; });
+      }, 'Account removed'); };
+    };
+    draw();
+  },
+  categories() {
+    const draw = () => {
+      openSheet(`<h3>Categories</h3>
+        <div class="list" style="margin-bottom:12px">${S.cats.map((c, i) => `<button class="row" data-cat="${i}"><span class="ic" style="background:${esc(c.color)}">${esc(c.name[0] || '?')}</span><span class="mid"><b>${esc(c.name)}</b><span class="muted">${S.tx.filter(x => x.cat === c.name).length} transactions</span></span><span class="muted">Edit</span></button>`).join('')}</div>
+        <button class="go" id="cAdd">+ New category</button>`);
+      $('cAdd').onclick = () => editCat(-1);
+      $('sheetBody').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => editCat(+b.dataset.cat));
+    };
+    const editCat = i => {
+      const c = S.cats[i] || { name: '', color: PALETTE[S.cats.length % PALETTE.length] };
+      let color = c.color;
+      openSheet(`<h3>${i < 0 ? 'New category' : 'Edit category'}</h3>
+        <label class="l" for="cN">Name</label><input class="field" id="cN" value="${esc(c.name)}" placeholder="Pets">
+        <label class="l">Color</label><div class="opts">${PALETTE.map(p => `<button data-col="${p}" aria-pressed="${p === color}" aria-label="Color ${p}" style="width:44px;padding:0;background:${p};border-color:${p === color ? 'var(--ink)' : p}"></button>`).join('')}</div>
+        <button class="go" id="cGo">Save</button>
+        ${i >= 0 && S.cats.length > 1 ? '<button class="go danger" id="cDel">Delete (moves its transactions to Other)</button>' : ''}
+        <button class="go alt" id="cBack">Back</button>`, i < 0 ? 'cN' : null);
+      $('sheetBody').querySelectorAll('[data-col]').forEach(b => b.onclick = () => { color = b.dataset.col; $('sheetBody').querySelectorAll('[data-col]').forEach(z => { z.setAttribute('aria-pressed', z === b); z.style.borderColor = z === b ? 'var(--ink)' : z.dataset.col; }); });
+      $('cBack').onclick = draw;
+      $('cGo').onclick = () => {
+        const n = $('cN').value.trim(); if (!n) return $('cN').focus();
+        if (S.cats.some((z, j) => j !== i && z.name.toLowerCase() === n.toLowerCase())) { $('cN').focus(); return toast('That category already exists'); }
+        const old = c.name;
+        act(s => {
+          if (i < 0) s.cats.push({ name: n, color });
+          else { const z = s.cats.find(q => q.name === old); if (!z) return; z.name = n; z.color = color;
+            if (old !== n) { s.tx.forEach(x => { if (x.cat === old) x.cat = n; }); s.bills.forEach(x => { if (x.cat === old) x.cat = n; }); } }
+        }, 'Category saved');
+        draw();
+      };
+      if ($('cDel')) $('cDel').onclick = () => {
+        const old = c.name;
+        act(s => {
+          s.cats = s.cats.filter(z => z.name !== old);
+          if (!s.cats.some(z => z.name === 'Other')) s.cats.push({ name: 'Other', color: '#8a8a8a' });
+          s.tx.forEach(x => { if (x.cat === old) x.cat = 'Other'; }); s.bills.forEach(x => { if (x.cat === old) x.cat = 'Other'; });
+        }, `${old} deleted`);
+        draw();
+      };
+    };
+    draw();
+  },
+  import() { openImport(); },
 };
+
+/* ---------- import from Neko (CSV export) ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+const DEBT_CATS = { 'loan': 'loan', 'credit card': 'credit', 'car': 'loan' };
+// "ends 6/28/29", "ends 2027-03-15" -> 'YYYY-MM-DD'
+function endFromNote(n) {
+  const m = /ends?\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i.exec(n || '') || /ends?\s+(\d{4})-(\d\d)-(\d\d)/i.exec(n || '');
+  if (!m) return null;
+  if (m[1].length === 4) return `${m[1]}-${m[2]}-${m[3]}`;
+  const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  return `${y}-${pad(m[1])}-${pad(m[2])}`;
+}
+// Turn a Neko export into a plan: accounts, transactions, recurring bills and income, debts.
+function planNeko(text) {
+  const rows = parseCSV(text.replace(/^﻿/, ''));
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  const col = n => head.indexOf(n);
+  const ix = { date: col('posted date'), type: col('transaction type'), desc: col('description'), amt: col('amount'), acct: col('account'), cat: col('category'), notes: col('notes') };
+  if (ix.date < 0 || ix.amt < 0 || ix.desc < 0) throw new Error('This doesn’t look like a Neko export (it needs Posted Date, Description and Amount columns).');
+  const recs = rows.map(r => ({ date: (r[ix.date] || '').trim(), type: (r[ix.type] || '').trim().toLowerCase(), desc: (r[ix.desc] || '').trim(),
+    amt: Math.round(parseFloat(r[ix.amt]) * 100), acct: (r[ix.acct] || '').trim() || 'Checking', cat: (r[ix.cat] || '').trim(), notes: (r[ix.notes] || '').trim() }))
+    .filter(r => /^\d{4}-\d\d-\d\d$/.test(r.date) && isFinite(r.amt) && r.amt !== 0 && r.desc);
+  if (!recs.length) throw new Error('No transactions found in that file.');
+  const acctNames = [...new Set(recs.map(r => r.acct))];
+  const seen = new Set(S.tx.filter(x => x.src).map(x => x.src));
+  const key = r => `neko|${r.date}|${r.desc}|${r.amt}|${r.acct}`;
+  // pair transfers: same day, same description, opposite amounts, different accounts
+  const used = new Set(), tx = [], counts = {};
+  recs.forEach((r, i) => {
+    if (used.has(i)) return;
+    // identical rows on the same day are real (two rent payments); number them so each gets its own key
+    const k0 = key(r); counts[k0] = (counts[k0] || 0) + 1; const src = counts[k0] > 1 ? `${k0}|${counts[k0]}` : k0;
+    if (r.type === 'transfer') {
+      const j = recs.findIndex((o, k) => k !== i && !used.has(k) && o.type === 'transfer' && o.date === r.date && o.desc === r.desc && o.amt === -r.amt && o.acct !== r.acct);
+      if (j >= 0) { used.add(i); used.add(j); const out = r.amt < 0 ? r : recs[j], inn = r.amt < 0 ? recs[j] : r;
+        tx.push({ kind: 'xfer', date: r.date, desc: r.desc, amt: Math.abs(r.amt), from: out.acct, to: inn.acct, src }); return; }
+    }
+    used.add(i);
+    tx.push({ kind: r.amt > 0 ? 'inc' : 'exp', date: r.date, desc: r.desc, amt: Math.abs(r.amt), acct: r.acct, cat: r.cat, type: r.type, notes: r.notes, src });
+  });
+  const fresh = tx.filter(t => !seen.has(t.src));
+  // recurring bills: anything marked Bill that shows up at least twice, plus every loan or card payment
+  const groups = {};
+  recs.filter(r => r.type === 'bill' && r.amt < 0).forEach(r => (groups[r.desc] ||= []).push(r));
+  const have = new Set(S.bills.map(b => b.name.toLowerCase()));
+  const bills = Object.entries(groups).map(([name, list]) => {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    const last = list[list.length - 1], end = list.map(r => endFromNote(r.notes)).find(Boolean) || null;
+    const cat = last.cat || 'Bills', debtType = DEBT_CATS[cat.toLowerCase()] || null;
+    return { name, amt: Math.abs(last.amt), next: advance({ freq: 'month', anchor: parse(last.date).getDate() }, last.date), n: list.length, cat, debtType, end, acct: last.acct, exists: have.has(name.toLowerCase()) };
+  }).filter(b => b.n >= 2 || b.debtType);
+  // repeating income: the same name at a steady weekly, every-2-weeks or monthly rhythm
+  const inc = {};
+  recs.filter(r => r.amt > 0 && r.type === 'income').forEach(r => (inc[r.desc] ||= []).push(r));
+  const income = Object.entries(inc).map(([name, list]) => {
+    const ds = [...new Set(list.map(r => r.date))].sort();
+    if (ds.length < 3) return null;
+    const gaps = ds.slice(1).map((d, i) => Math.round((parse(d) - parse(ds[i])) / 864e5)).sort((a, b) => a - b);
+    const g = gaps[Math.floor(gaps.length / 2)];
+    const freq = g >= 6 && g <= 8 ? 'week' : g >= 13 && g <= 15 ? '2week' : g >= 27 && g <= 33 ? 'month' : null;
+    if (!freq) return null;
+    const last = ds[ds.length - 1], f = { freq, anchor: parse(last).getDate() };
+    let next = advance(f, last);
+    while (next < today()) next = advance(f, next);
+    return { name, amt: list.filter(r => r.date === last)[0].amt, freq, next, n: ds.length,
+      paycheck: /pay ?check|payroll|salary|wages/i.test(name), acct: list[0].acct, exists: have.has(name.toLowerCase()) };
+  }).filter(Boolean);
+  return { recs, acctNames, tx, fresh, bills, income, cats: [...new Set(recs.map(r => r.cat).filter(Boolean))] };
+}
+function openImport() {
+  openSheet(`<h3>Import from Neko</h3>
+    <p class="muted" style="margin:-6px 0 14px">In Neko, export your transactions as CSV, then pick the file here. You'll see what was found before anything is saved.</p>
+    <label class="go" style="display:grid;place-items:center;cursor:pointer">Choose CSV file<input type="file" id="iFile" accept=".csv,text/csv" hidden></label>
+    <p class="muted" id="iErr" style="color:var(--red);margin-top:10px"></p>`);
+  $('iFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { reviewImport(planNeko(await f.text())); } catch (err) { $('iErr').textContent = err.message || 'Could not read that file.'; }
+  };
+}
+function reviewImport(P) {
+  const newBills = P.bills.filter(b => !b.exists), newInc = P.income.filter(b => !b.exists);
+  const debts = newBills.filter(b => b.debtType), plain = newBills.filter(b => !b.debtType);
+  const opt = { hist: true, bills: true, inc: true, debts: true };
+  const bal = balances(), existing = name => S.accounts.find(a => a.name.toLowerCase() === name.toLowerCase() && !isDebt(a));
+  const dates = P.recs.map(r => r.date).sort();
+  const list = (xs, f) => xs.length ? xs.slice(0, 4).map(f).join(', ') + (xs.length > 4 ? ` and ${xs.length - 4} more` : '') : 'none found';
+  const tog = (k, t, sub) => `<button class="tog" data-o="${k}" role="switch" aria-checked="true"><span>${t}<br><span class="muted">${sub}</span></span><i></i></button>`;
+  openSheet(`<h3>Ready to import</h3>
+    ${tog('hist', `${P.fresh.length} transactions`, P.tx.length - P.fresh.length ? `${P.tx.length - P.fresh.length} already imported will be skipped` : `${short(dates[0])} to ${short(dates[dates.length - 1])}`)}
+    ${tog('bills', `${plain.length} recurring bills`, list(plain, x => esc(x.name)))}
+    ${tog('debts', `${debts.length} loans and cards`, 'Added as bills and as debts for the payoff planner. You can add balances and APRs afterward.')}
+    ${tog('inc', `${newInc.length} repeating income`, list(newInc, x => `${esc(x.name)} (${FREQ[x.freq].toLowerCase()})`))}
+    <p style="font-weight:700;margin:16px 0 4px">Your balances right now</p>
+    <p class="muted" style="margin:0 0 10px">So PayDar matches your bank today. Leave one blank to keep what PayDar has.</p>
+    ${P.acctNames.map((n, i) => { const a = existing(n); return `<label class="l" for="ib${i}">${esc(n)}</label><input class="field" id="ib${i}" inputmode="decimal" placeholder="${a ? fmt(bal[a.id]) : '$0.00'}">`; }).join('')}
+    <button class="go" id="iGo">Import</button>`);
+  $('sheetBody').querySelectorAll('[data-o]').forEach(z => z.onclick = () => { opt[z.dataset.o] = !opt[z.dataset.o]; z.setAttribute('aria-checked', opt[z.dataset.o]); });
+  $('iGo').onclick = () => {
+    const want = P.acctNames.map((n, i) => { const v = parseFloat(String($('ib' + i).value).replace(/[$,\s]/g, '')); return isFinite(v) ? Math.round(v * 100) : null; });
+    const ids = Object.fromEntries(P.acctNames.map(n => [n, existing(n)?.id || uid()]));
+    const debtIds = Object.fromEntries(debts.map(d => [d.name, uid()]));
+    const txIds = P.fresh.map(() => uid()), billIds = newBills.map(() => uid()), incIds = newInc.map(() => uid());
+    closeSheet();
+    act(s => {
+      P.acctNames.forEach(n => { if (!s.accounts.some(a => a.id === ids[n])) s.accounts.push({ id: ids[n], name: n, type: /sav/i.test(n) ? 'savings' : /cash/i.test(n) ? 'cash' : 'checking', start: 0 }); });
+      P.cats.forEach(c => { if (!s.cats.some(z => z.name.toLowerCase() === c.toLowerCase())) s.cats.push({ name: c, color: PALETTE[s.cats.length % PALETTE.length] }); });
+      const catName = c => s.cats.find(z => z.name.toLowerCase() === (c || '').toLowerCase())?.name || '';
+      if (opt.hist) {
+        const have = new Set(s.tx.map(x => x.src).filter(Boolean));
+        P.fresh.forEach((t, i) => {
+          if (have.has(t.src)) return;
+          const base = { id: txIds[i], ts: Date.parse(t.date) + i, amt: t.amt, note: t.desc, date: t.date, src: t.src };
+          if (t.kind === 'xfer') s.tx.push({ ...base, type: 'xfer', from: ids[t.from], to: ids[t.to], cat: 'Transfer' });
+          else s.tx.push({ ...base, type: t.kind, acct: ids[t.acct], cat: t.kind === 'inc' ? 'Income' : catName(t.cat) || (t.type === 'bill' ? 'Bills' : 'Other') });
+        });
+      }
+      if (opt.debts) debts.forEach(d => { if (!s.accounts.some(a => a.id === debtIds[d.name])) s.accounts.push({ id: debtIds[d.name], name: d.name, type: d.debtType, start: 0, min: d.amt, needsBalance: true, end: d.end || undefined }); });
+      newBills.forEach((x, i) => {
+        if (x.debtType ? !opt.debts : !opt.bills) return;
+        if (s.bills.some(z => z.name.toLowerCase() === x.name.toLowerCase())) return;
+        s.bills.push({ id: billIds[i], kind: 'bill', name: x.name, amt: x.amt, next: x.next, freq: 'month', anchor: parse(x.next).getDate(), auto: false, cat: catName(x.cat) || 'Bills',
+          acct: ids[x.acct], debt: x.debtType ? debtIds[x.name] : undefined, end: x.end || undefined, history: [] });
+      });
+      if (opt.inc) newInc.forEach((x, i) => {
+        if (s.bills.some(z => z.name.toLowerCase() === x.name.toLowerCase())) return;
+        s.bills.push({ id: incIds[i], kind: 'income', name: x.name, amt: x.amt, next: x.next, freq: x.freq, anchor: parse(x.next).getDate(), auto: false, paycheck: x.paycheck, acct: ids[x.acct], history: [] });
+      });
+      // line the balances up with what the person typed
+      const now = balances();
+      P.acctNames.forEach((n, i) => { if (want[i] == null) return; const a = s.accounts.find(z => z.id === ids[n]); a.start = (a.start || 0) + (want[i] - now[a.id]); });
+    }, 'Import finished');
+  };
+}
 
 /* ---------- bucket decisions ---------- */
 $('move').onclick = () => {
   const amt = totals().bucket; if (!amt) return;
   const id = uid(), d = today(), n = S.bucket.length, ts = Date.now();
-  act(s => { const a = s.bucket.reduce((t, b) => t + b.amt, 0); if (!a) return; s.tx.push({ id, ts, type: 'save', amt: a, cat: 'Savings', note: `Round-ups (${n})`, date: d }); s.bucket = []; }, `${fmt(amt)} moved to savings`);
+  act(s => { const a = s.bucket.reduce((t, b) => t + b.amt, 0); if (!a) return; s.tx.push({ id, ts, type: 'xfer', ru: true, from: primary().id, to: savingsAcct().id, amt: a, cat: 'Savings', note: `Round-ups (${n})`, date: d }); s.bucket = []; }, `${fmt(amt)} moved to savings`);
 };
 $('cancel').onclick = () => {
   const amt = totals().bucket; if (!amt) return;
@@ -510,6 +818,9 @@ document.addEventListener('click', e => {
   if (d.tab) { closeSheet(); tab(d.tab); }
   else if (d.sheet) SHEETS[d.sheet](d.mode);
   else if (d.tx) SHEETS.tx(d.tx);
+  else if (d.acct) SHEETS.account(d.acct);
+  else if (d.tool === 'backup') location.href = 'api/export';
+  else if (d.tool) SHEETS[d.tool]();
   else if (d.bill) SHEETS.billActions(d.bill);
 });
 
