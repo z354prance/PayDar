@@ -393,7 +393,7 @@ function renderMore() {
     return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
   const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
-  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file'], ['restore', 'Restore from backup', 'Load a backup file; replaces your budget']];
+  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file'], ['restore', 'Restore from backup', 'Load a backup file; replaces your budget'], ['startover', 'Start over', 'Delete everything in your budget and begin again']];
   $('me').innerHTML = ME ? [['password', 'Change password', `Signed in as ${esc(ME.name)}`], ...(ME.admin ? [['people', 'People', 'Add people; each gets their own budget']] : []), ['signout', 'Sign out', 'Also clears this device’s offline copy']]
     .map(([k, t, sub]) => `<button class="row" data-sheet="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('') : '<div class="empty">Offline</div>';
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
@@ -691,6 +691,21 @@ const SHEETS = {
   },
   import() { openImport(); },
   balances() { balancesSheet(); },
+  startover() {
+    openSheet(`<h3>Start over</h3>
+      <p style="margin:-4px 0 10px">This deletes everything in <b>your</b> budget: transactions, bills and paychecks, cards and loans, categories, pay stubs and settings. You'll start with an empty Checking and Savings.</p>
+      <p class="muted" style="margin:0 0 14px">Your sign-in and other people's budgets aren't touched.</p>
+      <a class="go alt" style="display:grid;place-items:center;text-decoration:none;margin-bottom:10px" href="api/export">Download a backup first</a>
+      <label class="l" for="soC">Type DELETE to confirm</label><input class="field" id="soC" autocomplete="off" autocapitalize="characters">
+      <button class="go danger" id="soGo" style="background:var(--red);color:#fff" disabled>Delete everything and start over</button>`, 'soC');
+    $('soC').oninput = () => { $('soGo').disabled = $('soC').value.trim().toUpperCase() !== 'DELETE'; };
+    $('soGo').onclick = () => {
+      if ($('soC').value.trim().toUpperCase() !== 'DELETE') return;
+      closeSheet();
+      act(s => { for (const k of Object.keys(s)) if (k !== 'rev') delete s[k]; Object.assign(s, { goal: 0, tx: [], bucket: [], bills: [] }); migrate(s); }, 'Everything cleared. Start by setting your balance.');
+      tab('home');
+    };
+  },
   restore() {
     openSheet(`<h3>Restore from backup</h3>
       <p class="muted" style="margin:-6px 0 14px">Pick a PayDar backup (.json). You'll see what's in it before anything changes. Restoring replaces everything in your budget, so download a backup of the current one first if you might want it.</p>
