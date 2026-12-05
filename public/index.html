@@ -44,7 +44,7 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px}
 .safe #safeSub{font-size:15px}
 .duo{display:flex;gap:26px;margin:16px 4px 0}
 .duo button{text-align:left;min-height:44px}.duo .muted{display:block}.duo b{display:block;font-size:17px}
-.ru{display:flex;align-items:center;gap:12px;background:var(--berryBg);border-radius:16px;padding:8px 8px 8px 16px;margin-top:14px;min-height:60px}
+.ru{display:flex;align-items:center;gap:12px;background:var(--berryBg);border-radius:16px;padding:8px 8px 8px 16px;margin-top:18px;min-height:60px}
 .coin{width:22px;height:22px;flex:none;border-radius:50%;background:#ffc23d;box-shadow:inset 0 -3px 0 #d1931a}
 .ru-t{flex:1;min-width:0;line-height:1.3}
 .ru-t b{display:block;font-size:15px}
@@ -239,13 +239,13 @@ nav .desk{display:none}
         <button data-sheet="fixbal" aria-label="Checking balance, tap to correct"><span class="muted" id="balLbl">Checking</span><b class="money" id="bal">$0.00</b></button>
         <button data-tab="bills"><span class="muted" id="dueLbl">Bills before payday</span><b class="money" id="due">$0.00</b></button>
       </div>
-      <div class="date"><span id="soonLbl">Before payday</span><button class="link" data-tab="bills">All bills</button></div>
-      <div id="soon"></div>
       <div class="ru" id="ru">
         <span class="coin" aria-hidden="true"></span>
         <span class="ru-t"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></span>
         <button class="ru-x" id="cancel">Return</button><button class="ru-s" id="move">Save</button>
       </div>
+      <div class="date"><span id="soonLbl">Before payday</span><button class="link" data-tab="bills">All bills</button></div>
+      <div id="soon"></div>
     </div>
     <div class="col-b desk-only">
       <div class="date"><span>Recent</span><button class="link" data-tab="history">See all</button></div>
