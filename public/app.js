@@ -127,6 +127,7 @@ function totals() {
 }
 /* ---------- bills & paychecks ---------- */
 // item: {id, kind:'bill'|'income', name, amt, freq, next:'YYYY-MM-DD', anchor:day, auto, done, history:[{due,date,amt,tx,skipped}]}
+const FREQ_PER_MONTH = { week: 52 / 12, '2week': 26 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
 const FREQ = { once: 'One time', week: 'Weekly', '2week': 'Every 2 weeks', month: 'Monthly', quarter: 'Every 3 months', year: 'Yearly' };
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 function advance(x, from) {
@@ -197,6 +198,29 @@ function settle(s, id, due, amt, ids) {
   if (x.kind !== 'income' && roundUp(amt)) s.bucket.push({ id: ids.b, tx: ids.tx, amt: roundUp(amt) });
   x.history = (x.history || []).concat({ due, date: tx.date, amt, tx: ids.tx });
   x.next = advance(x, due); if (!x.next || (x.end && x.next > x.end)) x.done = true;
+  if (tx.type === 'xfer') checkPaidOff(s, x.debt, tx.date);
+}
+// what's still owed on a card or loan, worked out from a state object
+function owedIn(s, id) {
+  const a = s.accounts.find(z => z.id === id); if (!a) return 0;
+  let v = a.start || 0;
+  for (const t of s.tx) if (t.type === 'xfer') { if (t.to === id) v -= t.amt; if (t.from === id) v += t.amt; }
+    else if ((t.type === 'exp' || t.type === 'inc') && t.acct === id) v += t.type === 'exp' ? t.amt : -t.amt;
+  return v;
+}
+// a loan or payment plan that reaches $0 is archived as paid off and its bill stops; cards stay open
+function checkPaidOff(s, id, date) {
+  const a = s.accounts.find(z => z.id === id);
+  if (!a || a.type !== 'loan' || a.archived || a.needsBalance || owedIn(s, id) > 0) return;
+  a.archived = true; a.paidOff = date || today();
+  s.bills.forEach(b => { if (b.debt === id) b.done = true; });
+}
+// last payment date for a balance paid off at amt per payment (with interest if apr is set)
+function payoffEnd(x, owedC, apr) {
+  let left = owedC, d = x.next, n = 0, last = d;
+  const r = apr ? apr / 1200 * (FREQ_PER_MONTH[x.freq] ? 1 / FREQ_PER_MONTH[x.freq] : 1) : 0;
+  while (left > 0 && d && n++ < 600) { left = left * (1 + r) - x.amt; last = d; d = advance(x, d); }
+  return left > 0 ? null : last;
 }
 function skip(s, id, due) {
   const x = s.bills.find(z => z.id === id);
@@ -393,8 +417,11 @@ function renderMore() {
   $('netWorth').textContent = debt ? `${fmt(cash)} in accounts · ${fmt(debt)} owed` : '';
   $('accts').innerHTML = groups.filter(g => g[1].length).map(([t, list]) => `<div class="date">${t}</div><div class="list">${list.map(a => {
     const v = isDebt(a) ? -b[a.id] : b[a.id];
-    return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
+    return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${a.plan ? 'Pay in parts' : ACCT_TYPES[a.type]}${a.apr && !a.plan ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}${a.end ? ' · ends ' + new Date(a.end + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''}</span></span>
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
+  // paid-off loans fold into one row; tap to see them (history is kept)
+  const done = S.accounts.filter(a => a.archived && a.paidOff);
+  if (done.length) $('accts').innerHTML += `<details class="paidoff"><summary>Paid off (${done.length})</summary><div class="list">${done.map(a => `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}</b><span class="muted">${a.plan ? 'Pay in parts' : 'Loan'} · paid off ${esc(short(a.paidOff))}</span></span><span class="amt money">$0</span></button>`).join('')}</div></details>`;
   const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
   const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file'], ['restore', 'Restore from backup', 'Load a backup file; replaces your budget'], ['startover', 'Start over', 'Delete everything in your budget and begin again']];
   $('me').innerHTML = ME ? [['password', 'Change password', `Signed in as ${esc(ME.name)}`], ...(ME.admin ? [['people', 'People', 'Add people; each gets their own budget']] : []), ['signout', 'Sign out', 'Also clears this device’s offline copy']]
@@ -517,32 +544,67 @@ const SHEETS = {
     if (id === 'income') { startKind = 'income'; id = null; }
     const b = S.bills.find(x => x.id === id);
     let kind = b?.kind || (startKind === 'income' ? 'income' : 'bill'), freq = b?.freq || (kind === 'income' ? '2week' : 'month'), auto = !!b?.auto, pay = b ? b.paycheck !== false : true;
+    const la = b?.debt && S.accounts.find(a => a.id === b.debt);
+    // what the bill pays off: nothing, a loan (has interest), or a pay-in-parts plan like Klarna (no interest)
+    let drawn = false;
+    let pays = la ? (la.type === 'credit' ? 'card' : la.plan ? 'plan' : 'loan') : 'none';
     const draw = () => {
       const v = k => $(k) ? $(k).value : null;
-      const keep = { n: v('bN') ?? b?.name ?? '', a: v('bA') ?? (b ? b.amt / 100 : ''), d: v('bD') ?? b?.next ?? today() };
+      const keep = { n: v('bN') ?? b?.name ?? '', a: v('bA') ?? (b ? b.amt / 100 : ''), d: v('bD') ?? b?.next ?? today(),
+        o: v('bO') ?? (la && !la.needsBalance ? (owed(la) / 100).toFixed(2) : ''), r: v('bR') ?? (la?.apr ?? ''), e: v('bE') ?? (b?.end || la?.end || '') };
+      const debtBox = pays === 'loan' || pays === 'plan' ? `
+        <label class="l" for="bO">${pays === 'plan' ? 'Amount left to pay' : 'Amount owed right now'}</label><input class="field" id="bO" inputmode="decimal" value="${esc(keep.o)}" placeholder="$0.00">
+        <div style="display:grid;grid-template-columns:${pays === 'loan' ? '1fr 1fr' : '1fr'};gap:10px">
+          ${pays === 'loan' ? `<div><label class="l" for="bR">APR %</label><input class="field" id="bR" inputmode="decimal" value="${esc(keep.r)}" placeholder="7.5"></div>` : ''}
+          <div><label class="l" for="bE">Last payment</label><input class="field" id="bE" type="date" value="${esc(keep.e)}"></div></div>
+        <p class="muted" style="font-size:13px;margin:-4px 0 12px">Leave the last payment blank and PayDar works it out. It's added to your loans, and moves to Paid off when it reaches $0.</p>`
+        : pays === 'card' ? `<p class="muted" style="font-size:13px;margin:-4px 0 12px">Pays your ${esc(la.name)} card.</p>` : '';
       openSheet(`<h3>${b ? 'Edit' : 'New'} ${kind === 'income' ? 'income' : 'bill'}</h3>
         ${b ? '' : `<div class="seg"><button data-k="bill" aria-pressed="${kind === 'bill'}">Bill</button><button data-k="income" aria-pressed="${kind === 'income'}">Income</button></div>`}
         <label class="l" for="bN">Name</label><input class="field" id="bN" value="${esc(keep.n)}" placeholder="${kind === 'income' ? 'Paycheck' : 'Phone'}" autocomplete="off">
         <label class="l" for="bA">${kind === 'income' ? 'Usual amount' : 'Amount (your best guess if it changes)'}</label><input class="field" id="bA" inputmode="decimal" value="${esc(keep.a)}" placeholder="$0.00">
         <label class="l" for="bD">${b ? 'Next due' : 'Next due date'}</label><input class="field" id="bD" type="date" value="${esc(keep.d)}">
         <label class="l">Repeats</label><div class="opts">${Object.entries(FREQ).map(([k, t]) => `<button data-f="${k}" aria-pressed="${k === freq}">${t}</button>`).join('')}</div>
+        ${kind === 'bill' ? `<label class="l">This bill pays off</label><div class="opts">${[['none', 'Nothing'], ['loan', 'A loan'], ['plan', 'Pay in parts (Klarna, Affirm…)'], ...(pays === 'card' ? [['card', 'A card']] : [])].map(([k, t]) => `<button data-p="${k}" aria-pressed="${k === pays}">${t}</button>`).join('')}</div>${debtBox}` : ''}
         <button class="tog" id="bAuto" role="switch" aria-checked="${auto}"><span>${kind === 'income' ? 'Add automatically on payday' : 'Autopay'}<br><span class="muted">Marks it ${kind === 'income' ? 'received' : 'paid'} on the due date</span></span><i></i></button>
         ${kind === 'income' ? `<button class="tog" id="bPay" role="switch" aria-checked="${pay}"><span>Counts as a paycheck<br><span class="muted">Starts a new pay period. Turn off for side income, refunds, etc.</span></span><i></i></button>` : ''}
         <button class="go" id="bGo">${b ? 'Save' : 'Add'}</button>
-        ${b ? '<button class="go danger" id="bDel">Delete</button>' : ''}`, b ? null : 'bN');
+        ${b ? '<button class="go danger" id="bDel">Delete</button>' : ''}`, b || drawn ? null : 'bN'); drawn = true;
       $('sheetBody').querySelectorAll('[data-k]').forEach(z => z.onclick = () => { kind = z.dataset.k; draw(); });
       $('sheetBody').querySelectorAll('[data-f]').forEach(z => z.onclick = () => { freq = z.dataset.f; $('sheetBody').querySelectorAll('[data-f]').forEach(q => q.setAttribute('aria-pressed', q === z)); });
+      $('sheetBody').querySelectorAll('[data-p]').forEach(z => z.onclick = () => { pays = z.dataset.p; draw(); });
       $('bAuto').onclick = () => { auto = !auto; $('bAuto').setAttribute('aria-checked', auto); };
       if ($('bPay')) $('bPay').onclick = () => { pay = !pay; $('bPay').setAttribute('aria-checked', pay); };
       $('bGo').onclick = () => {
         const n = $('bN').value.trim(), a = toC($('bA').value), d = $('bD').value;
         if (!n) return $('bN').focus(); if (!a) return $('bA').focus(); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return $('bD').focus();
-        closeSheet(); const nid = uid(), anchor = parse(d).getDate();
+        const isLoan = kind === 'bill' && (pays === 'loan' || pays === 'plan');
+        let o = 0, r, e = '';
+        if (isLoan) {
+          o = toC($('bO').value); if (!o) return $('bO').focus();
+          r = pays === 'loan' ? parseFloat($('bR').value) : NaN; r = isFinite(r) ? r : undefined;
+          e = $('bE').value || payoffEnd({ freq, anchor: parse(d).getDate(), next: d, amt: a }, o, r) || '';
+          if (!e) { $('bE').focus(); return toast('That payment never pays it off. Check the amount or APR.'); }
+        }
+        closeSheet(); const nid = uid(), anchor = parse(d).getDate(), lid = uid();
         act(s => {
-          const x = s.bills.find(z => z.id === id);
+          let x = s.bills.find(z => z.id === id);
           if (x) Object.assign(x, { name: n, amt: a, next: d, freq, auto, anchor, paycheck: pay, done: false });
-          else s.bills.push({ id: nid, kind, name: n, amt: a, next: d, freq, auto, anchor, paycheck: pay, history: [] });
-        }, b ? 'Saved' : `${n} added`);
+          else { x = { id: nid, kind, name: n, amt: a, next: d, freq, auto, anchor, paycheck: pay, history: [] }; s.bills.push(x); }
+          if (isLoan) {
+            // the bill's loan lives in Accounts → Loans, with its end date
+            let L = s.accounts.find(z => z.id === x.debt && z.type !== 'credit');
+            if (!L) { L = { id: lid, start: 0 }; s.accounts.push(L); x.debt = lid; }
+            Object.assign(L, { name: n, type: 'loan', plan: pays === 'plan' || undefined, apr: pays === 'plan' ? undefined : r, min: a, end: e, needsBalance: false, archived: false, paidOff: undefined });
+            L.start = (L.start || 0) + (o - owedIn(s, L.id));
+            x.end = e;
+          } else if (pays === 'none' && x.debt) {
+            const L = s.accounts.find(z => z.id === x.debt); delete x.debt;
+            // a loan this bill created and nothing else uses goes away with it
+            if (L && L.type === 'loan' && !s.tx.some(t => t.to === L.id || t.from === L.id) && !s.bills.some(z => z.debt === L.id)) s.accounts = s.accounts.filter(z => z !== L);
+            x.end = undefined;
+          }
+        }, b ? 'Saved' : isLoan ? `${n} added to bills and loans` : `${n} added`);
         if (auto) setTimeout(runAutopay, 50);
       };
       if (b) $('bDel').onclick = () => { closeSheet(); act(s => { s.bills = s.bills.filter(z => z.id !== id); }, `${b.name} deleted`); };
@@ -617,14 +679,16 @@ const SHEETS = {
     const draw = () => {
       const debt = type === 'credit' || type === 'loan';
       const keep = k => $(k) ? $(k).value : null;
-      const v = { n: keep('aN') ?? a?.name ?? '', bal: keep('aB') ?? (a ? (cur / 100).toFixed(2) : ''), apr: keep('aR') ?? (a?.apr ?? ''), min: keep('aM') ?? (a?.min ? (a.min / 100).toFixed(2) : ''), lim: keep('aL') ?? (a?.limit ? (a.limit / 100).toFixed(2) : '') };
+      const plan = type === 'loan' && a?.plan;
+      const v = { e: keep('aE') ?? (a?.end || ''), n: keep('aN') ?? a?.name ?? '', bal: keep('aB') ?? (a ? (cur / 100).toFixed(2) : ''), apr: keep('aR') ?? (a?.apr ?? ''), min: keep('aM') ?? (a?.min ? (a.min / 100).toFixed(2) : ''), lim: keep('aL') ?? (a?.limit ? (a.limit / 100).toFixed(2) : '') };
       openSheet(`<h3>${a ? 'Edit account' : 'New account'}</h3>
         <label class="l" for="aN">Name</label><input class="field" id="aN" value="${esc(v.n)}" placeholder="${debt ? 'Capital One' : 'Checking'}">
         <label class="l">Type</label><div class="opts">${Object.entries(ACCT_TYPES).map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === type}">${t}</button>`).join('')}</div>
         <label class="l" for="aB">${debt ? 'Amount owed right now' : 'Balance right now'}</label><input class="field" id="aB" inputmode="decimal" value="${esc(v.bal)}" placeholder="$0.00">
-        ${debt ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div><label class="l" for="aR">APR %</label><input class="field" id="aR" inputmode="decimal" value="${esc(v.apr)}" placeholder="29.99"></div>
-          <div><label class="l" for="aM">Minimum payment</label><input class="field" id="aM" inputmode="decimal" value="${esc(v.min)}" placeholder="$0.00"></div></div>
+        ${debt ? `<div style="display:grid;grid-template-columns:${plan ? '1fr' : '1fr 1fr'};gap:10px">
+          ${plan ? '' : `<div><label class="l" for="aR">APR %</label><input class="field" id="aR" inputmode="decimal" value="${esc(v.apr)}" placeholder="29.99"></div>`}
+          <div><label class="l" for="aM">${plan ? 'Payment' : 'Minimum payment'}</label><input class="field" id="aM" inputmode="decimal" value="${esc(v.min)}" placeholder="$0.00"></div></div>
+          ${type === 'loan' ? `<label class="l" for="aE">Last payment</label><input class="field" id="aE" type="date" value="${esc(v.e)}">` : ''}
           ${type === 'credit' ? `<label class="l" for="aL">Credit limit</label><input class="field" id="aL" inputmode="decimal" value="${esc(v.lim)}" placeholder="optional">` : ''}` : ''}
         ${a?.adj?.length ? `<p class="muted" style="font-size:13px;margin:-4px 0 12px">Corrected ${a.adj.slice(-3).reverse().map(j => `${esc(short(j.date))} from ${fmt(j.from)} to ${fmt(j.to)}`).join(' · ')}</p>` : a ? '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Changing the balance here corrects it to match your bank. It isn’t counted as income or spending.</p>' : ''}
         <button class="go" id="aGo">${a ? 'Save' : 'Add account'}</button>
@@ -638,10 +702,14 @@ const SHEETS = {
         act(s => {
           let x = s.accounts.find(z => z.id === id);
           if (!x) { x = { id: nid, start: 0 }; s.accounts.push(x); }
-          Object.assign(x, { name: n, type, apr: isFinite(apr) ? apr : undefined, min: min || undefined, limit: limit || undefined, needsBalance: false });
+          const end = $('aE') ? $('aE').value || undefined : undefined;
+          Object.assign(x, { name: n, type, apr: isFinite(apr) ? apr : undefined, min: min || undefined, limit: limit || undefined, end, needsBalance: false });
+          if (type !== 'loan') delete x.plan;
+          s.bills.forEach(bl => { if (bl.debt === x.id && type === 'loan') bl.end = end; });
           // set the opening balance so today's balance comes out to what was entered
           const now = balances.call(null), have = isDebt(x) ? -(now[x.id] ?? 0) : (now[x.id] ?? 0);
           x.start = (x.start || 0) + (want - have);
+          if (x.paidOff && want > 0) { x.archived = false; delete x.paidOff; }
           if (a && want !== have) x.adj = (x.adj || []).concat({ date: today(), from: have, to: want }).slice(-20);
         }, a ? 'Account saved' : `${n} added`);
       };
@@ -830,7 +898,7 @@ function debtList() {
   return S.accounts.filter(a => isDebt(a) && !a.archived && !a.needsBalance).map(a => {
     const bills = S.bills.filter(x => x.debt === a.id && !x.done);
     const pay = bills.reduce((t, x) => t + x.amt * (x.freq === 'week' ? 4.33 : x.freq === '2week' ? 2.17 : x.freq === 'quarter' ? 1 / 3 : x.freq === 'year' ? 1 / 12 : 1), 0) || a.min || 0;
-    return { id: a.id, name: a.name, owed: Math.max(0, -b[a.id]), apr: +a.apr || 0, noApr: a.apr == null || a.apr === '', min: Math.round(pay), bills: bills.map(x => x.id), fee: a.fee || 0 };
+    return { id: a.id, name: a.name, owed: Math.max(0, -b[a.id]), apr: +a.apr || 0, noApr: !a.plan && (a.apr == null || a.apr === ''), min: Math.round(pay), bills: bills.map(x => x.id), fee: a.fee || 0 };
   }).filter(d => d.owed > 0);
 }
 // average everyday spending per day from main-account expenses that aren't bills (last 90 days)
