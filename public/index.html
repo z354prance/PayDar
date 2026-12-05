@@ -152,7 +152,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
       <span class="muted" id="safeSub"></span>
     </button>
     <div class="trio">
-      <div><span class="muted">Balance</span><b class="money" id="bal">$0.00</b></div>
+      <button data-sheet="fixbal" aria-label="Correct your balance"><span class="muted">Balance ›</span><b class="money" id="bal">$0.00</b></button>
       <button data-tab="bills"><span class="muted" id="dueLbl">Bills due</span><b class="money" id="due">$0.00</b></button>
       <button data-sheet="savings"><span class="muted">Savings ›</span><b class="money pos" id="sav">$0.00</b></button>
     </div>
@@ -178,6 +178,8 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
     <div id="accts"></div>
     <h2 style="margin-top:24px">Tools</h2>
     <div class="list" id="tools"></div>
+    <h2 style="margin-top:24px">Your account</h2>
+    <div class="list" id="me"></div>
   </section>
 
   <section class="view" id="v-debt" hidden>

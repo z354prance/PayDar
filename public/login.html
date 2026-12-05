@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1b22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PayDar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sign in · PayDar</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#17110f);--card:light-dark(#fff,#241b1e);--ink:light-dark(#2b1b22,#f8ecef);--soft:light-dark(#86707a,#b39ba5);--line:light-dark(#f1dde3,#3a2b31);--berry:#d8326e;--red:light-dark(#c2361f,#ff8b74)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+main{width:100%;max-width:380px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.brand img{width:56px;height:56px;border-radius:14px}
+.brand h1{font-size:32px;font-weight:800;letter-spacing:-1px}.brand h1 span{color:var(--berry)}
+form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:grid;gap:14px}
+h2{font-size:20px;font-weight:800}
+p{color:var(--soft);font-size:14px}
+label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--soft)}
+input{font:inherit;font-size:16px;color:var(--ink);min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+input:focus{outline:none;border-color:var(--berry)}
+button{font:inherit;min-height:52px;border:0;border-radius:14px;background:var(--berry);color:#fff;font-weight:800;font-size:17px;cursor:pointer}
+button:disabled{opacity:.5}
+.err{color:var(--red);font-weight:600;min-height:20px}
+code{font-family:ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5px;border-radius:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="icon-192.png" alt=""><h1>Pay<span>Dar</span></h1></div>
+
+  <form id="login" hidden>
+    <h2>Sign in</h2>
+    <label>Username<input id="lName" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="lErr" role="alert"></div>
+    <button id="lGo">Sign in</button>
+  </form>
+
+  <form id="setup" hidden>
+    <h2>Create your account</h2>
+    <p>This first account is the admin; you can add other people later. The setup code is printed in the server's log (<code>docker compose logs paydar</code>).</p>
+    <label>Setup code<input id="sCode" autocomplete="one-time-code" autocapitalize="characters" required></label>
+    <label>Username<input id="sName" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password (8+ characters)<input id="sPass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <div class="err" id="sErr" role="alert"></div>
+    <button id="sGo">Create account</button>
+  </form>
+
+  <p id="offline" hidden>Can't reach your PayDar server. Check your connection and try again.</p>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PayDar': '1' }, body: JSON.stringify(body) });
+  const done = j => { try { localStorage.setItem('paydar.user', j.user.id); } catch {} location.replace('./'); };
+  fetch('api/auth/status', { cache: 'no-store' }).then(r => r.json()).then(s => {
+    if (s.user) return location.replace('./');
+    $(s.needsSetup ? 'setup' : 'login').hidden = false;
+    $(s.needsSetup ? 'sCode' : 'lName').focus();
+  }).catch(() => { $('offline').hidden = false; });
+  async function go(e, btn, err, url, body) {
+    e.preventDefault(); $(btn).disabled = true; $(err).textContent = '';
+    try { const r = await post(url, body()), j = await r.json(); if (!r.ok) throw new Error(j.error || 'Something went wrong.'); done(j); }
+    catch (x) { $(err).textContent = x.message.includes('fetch') ? 'Can’t reach the server.' : x.message; $(btn).disabled = false; }
+  }
+  $('login').onsubmit = e => go(e, 'lGo', 'lErr', 'api/auth/login', () => ({ name: $('lName').value, password: $('lPass').value }));
+  $('setup').onsubmit = e => go(e, 'sGo', 'sErr', 'api/auth/setup', () => ({ code: $('sCode').value, name: $('sName').value, password: $('sPass').value }));
+}
+</script>
+</body>
+</html>

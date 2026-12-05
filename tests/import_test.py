@@ -5,7 +5,11 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(); pg=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and errs.append(m.text))
-    await pg.goto('http://localhost:8099/'); await pg.wait_for_timeout(500)
+    await pg.goto('http://localhost:8099/login.html'); await pg.wait_for_timeout(300)
+    # sign in: the test server runs with SETUP_CODE=TEST
+    r = await pg.request.post('http://localhost:8099/api/auth/setup', headers={'X-PayDar': '1'}, data={'code': 'TEST', 'name': 'tester', 'password': 'test-pass-1'})
+    if not r.ok: await pg.request.post('http://localhost:8099/api/auth/login', headers={'X-PayDar': '1'}, data={'name': 'tester', 'password': 'test-pass-1'})
+    await pg.goto('http://localhost:8099/'); await pg.wait_for_timeout(700)
     w=lambda t=400: pg.wait_for_timeout(t)
     await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-tool=import]'); await w()
     await pg.set_input_files('#iFile', CSV); await w(800)

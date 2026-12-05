@@ -16,7 +16,15 @@ const today = () => dstr(new Date());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const roundUp = c => (100 - c % 100) % 100;          // to the next whole dollar
 const short = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-const CACHE = 'paydar.cache.v1';
+// each person's offline copy is kept separately on a shared device
+let CACHE = 'paydar.cache.v1.' + (localStorage.getItem('paydar.user') || 'none');
+// every call to the server: the app header, and back to sign-in when the session has ended
+async function api(url, opts = {}) {
+  const r = await fetch(url, { cache: 'no-store', ...opts, headers: { 'X-PayDar': '1', ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+  if (r.status === 401) { location.replace('login.html'); throw new Error('signed out'); }
+  return r;
+}
+let ME = null;
 
 /* ---------- state + sync ---------- */
 let S = { rev: 0, goal: 0, tx: [], bucket: [], bills: [] };
@@ -31,7 +39,7 @@ function migrate(s) {
   s.tx ||= []; s.bucket ||= []; s.bills ||= [];
   return s;
 }
-try { const c = JSON.parse(localStorage.getItem(CACHE) || localStorage.getItem('roundup.cache.v1') || 'null'); if (c && Array.isArray(c.tx)) S = c; } catch {}
+try { const c = JSON.parse(localStorage.getItem(CACHE) || (localStorage.getItem('paydar.user') ? null : localStorage.getItem('paydar.cache.v1')) || 'null'); if (c && Array.isArray(c.tx)) S = c; } catch {}
 migrate(S);
 let pending = [];          // actions not yet confirmed by the server (replayed on conflict)
 let saving = false, undoSnap = null;
@@ -41,10 +49,18 @@ function cache() { try { localStorage.setItem(CACHE, JSON.stringify(S)); } catch
 
 async function pull() {
   try {
-    const r = await fetch('api/state', { cache: 'no-store' });
+    if (!ME) {
+      const st = await (await api('api/auth/status')).json();
+      if (!st.user) return location.replace('login.html');
+      ME = st.user;
+      // a different person signed in on this device: don't show the last person's cached budget
+      if (localStorage.getItem('paydar.user') !== ME.id) { try { localStorage.setItem('paydar.user', ME.id); } catch {} CACHE = 'paydar.cache.v1.' + ME.id; pending = []; }
+    }
+    const r = await api('api/state');
     if (!r.ok) throw 0;
     const srv = await r.json();
     S = migrate(srv); pending.forEach(f => f(S)); cache(); render(); setSync('');
+    if (ME) renderMore();
     if (pending.length) push();
     runAutopay();
   } catch { setSync('Offline'); }
@@ -54,7 +70,7 @@ async function push() {
   saving = true;
   const sent = pending.length;
   try {
-    const r = await fetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+    const r = await api('api/state', { method: 'PUT', body: JSON.stringify(S) });
     if (r.status === 409) {               // another device saved first: take theirs, redo ours on top
       const srv = await r.json(); S = migrate(srv); pending.forEach(f => f(S)); cache(); render();
       saving = false; return push();
@@ -377,6 +393,8 @@ function renderMore() {
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
   const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
   const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
+  $('me').innerHTML = ME ? [['password', 'Change password', `Signed in as ${esc(ME.name)}`], ...(ME.admin ? [['people', 'People', 'Add people; each gets their own budget']] : []), ['signout', 'Sign out', 'Also clears this device’s offline copy']]
+    .map(([k, t, sub]) => `<button class="row" data-sheet="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('') : '<div class="empty">Offline</div>';
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
 }
 
@@ -601,6 +619,7 @@ const SHEETS = {
           <div><label class="l" for="aR">APR %</label><input class="field" id="aR" inputmode="decimal" value="${esc(v.apr)}" placeholder="29.99"></div>
           <div><label class="l" for="aM">Minimum payment</label><input class="field" id="aM" inputmode="decimal" value="${esc(v.min)}" placeholder="$0.00"></div></div>
           ${type === 'credit' ? `<label class="l" for="aL">Credit limit</label><input class="field" id="aL" inputmode="decimal" value="${esc(v.lim)}" placeholder="optional">` : ''}` : ''}
+        ${a?.adj?.length ? `<p class="muted" style="font-size:13px;margin:-4px 0 12px">Corrected ${a.adj.slice(-3).reverse().map(j => `${esc(short(j.date))} from ${fmt(j.from)} to ${fmt(j.to)}`).join(' · ')}</p>` : a ? '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Changing the balance here corrects it to match your bank. It isn’t counted as income or spending.</p>' : ''}
         <button class="go" id="aGo">${a ? 'Save' : 'Add account'}</button>
         ${a && !a.primary ? `<button class="go danger" id="aDel">${S.tx.some(x => moves(x).some(m => m[0] === a.id)) ? 'Archive account' : 'Delete account'}</button>` : ''}`, a ? null : 'aN');
       $('sheetBody').querySelectorAll('[data-t]').forEach(z => z.onclick = () => { type = z.dataset.t; draw(); });
@@ -616,6 +635,7 @@ const SHEETS = {
           // set the opening balance so today's balance comes out to what was entered
           const now = balances.call(null), have = isDebt(x) ? -(now[x.id] ?? 0) : (now[x.id] ?? 0);
           x.start = (x.start || 0) + (want - have);
+          if (a && want !== have) x.adj = (x.adj || []).concat({ date: today(), from: have, to: want }).slice(-20);
         }, a ? 'Account saved' : `${n} added`);
       };
       if ($('aDel')) $('aDel').onclick = () => { closeSheet(); act(s => {
@@ -672,6 +692,70 @@ const SHEETS = {
   balances() { balancesSheet(); },
   cushion() { cushionSheet(); },
   taxadj() { taxAdjSheet(); },
+  fixbal() {
+    const a = primary(), b = balances(), cur = b[a.id];
+    openSheet(`<h3>Correct ${esc(a.name)} balance</h3>
+      <p class="muted" style="margin:-6px 0 12px">Type what your bank shows right now. PayDar shows ${fmt(cur)}${S.bucket.length ? `, plus ${fmt(totals().bucket)} held in the round-up bucket` : ''}. The difference isn't counted as income or spending.</p>
+      <input class="field" id="fbA" inputmode="decimal" value="${(cur / 100).toFixed(2)}" aria-label="Balance">
+      <button class="go" id="fbGo">Save balance</button>
+      <button class="go alt" data-tab="more">Other accounts</button>`, 'fbA');
+    $('fbA').select?.();
+    $('fbGo').onclick = () => {
+      const v = parseFloat(String($('fbA').value).replace(/[$,\s]/g, '')); if (!isFinite(v)) return $('fbA').focus();
+      const want = Math.round(v * 100), id = a.id; closeSheet();
+      act(s => { const x = s.accounts.find(z => z.id === id), have = balances()[id]; if (want === have) return; x.start = (x.start || 0) + (want - have); x.adj = (x.adj || []).concat({ date: today(), from: have, to: want }).slice(-20); }, 'Balance corrected');
+    };
+  },
+  password() {
+    openSheet(`<h3>Change password</h3>
+      <label class="l" for="pwC">Current password</label><input class="field" id="pwC" type="password" autocomplete="current-password">
+      <label class="l" for="pwN">New password (8+ characters)</label><input class="field" id="pwN" type="password" autocomplete="new-password">
+      <p class="muted late" id="pwE" style="min-height:20px"></p>
+      <button class="go" id="pwGo">Change password</button>
+      <p class="muted" style="font-size:13px;margin-top:8px">Your other devices will be signed out.</p>`, 'pwC');
+    $('pwGo').onclick = async () => {
+      try { const r = await api('api/auth/password', { method: 'POST', body: JSON.stringify({ current: $('pwC').value, next: $('pwN').value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); closeSheet(); toast('Password changed'); }
+      catch (e) { $('pwE').textContent = e.message; }
+    };
+  },
+  async people() {
+    const draw = async msg => {
+      let list = [];
+      try { list = (await (await api('api/users')).json()).users || []; } catch {}
+      openSheet(`<h3>People</h3>
+        <p class="muted" style="margin:-6px 0 12px">Everyone gets their own private budget. Admins can add and remove people.</p>
+        <div class="list" style="margin-bottom:14px">${list.map(u => `<div class="row"><span class="mid"><b>${esc(u.name)}${u.admin ? '<span class="tag">ADMIN</span>' : ''}${u.id === ME?.id ? '<span class="tag">YOU</span>' : ''}</b><span class="muted">Since ${esc(short(dstr(new Date(u.created))))}</span></span>
+          ${u.id !== ME?.id ? `<button class="link" data-pw="${esc(u.id)}" style="padding:0 8px">Reset</button><button class="link late" data-rm="${esc(u.id)}" data-nm="${esc(u.name)}" style="padding:0 8px">Remove</button>` : ''}</div>`).join('')}</div>
+        <p style="font-weight:700;margin-bottom:6px">Add someone</p>
+        <label class="l" for="nuN">Username</label><input class="field" id="nuN" autocapitalize="none" autocomplete="off">
+        <label class="l" for="nuP">Starting password (8+ characters)</label><input class="field" id="nuP" type="text" autocomplete="off">
+        <button class="tog" id="nuA" role="switch" aria-checked="false"><span>Admin<br><span class="muted">Can add and remove people</span></span><i></i></button>
+        <p class="muted" id="nuE" style="min-height:20px">${msg ? esc(msg) : ''}</p>
+        <button class="go" id="nuGo">Add person</button>`);
+      let admin = false;
+      $('nuA').onclick = () => { admin = !admin; $('nuA').setAttribute('aria-checked', admin); };
+      $('nuGo').onclick = async () => {
+        try { const r = await api('api/users', { method: 'POST', body: JSON.stringify({ name: $('nuN').value, password: $('nuP').value, admin }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); draw(`Added ${j.user.name}. Give them the password; they can change it under More.`); }
+        catch (e) { $('nuE').textContent = e.message; }
+      };
+      $('sheetBody').querySelectorAll('[data-pw]').forEach(b => b.onclick = async () => {
+        const pw = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+        try { const r = await api(`api/users/${b.dataset.pw}/password`, { method: 'POST', body: JSON.stringify({ password: pw }) }); if (!r.ok) throw new Error((await r.json()).error); draw(`New password: ${pw}. They'll be signed out everywhere.`); }
+        catch (e) { $('nuE').textContent = e.message; }
+      });
+      $('sheetBody').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+        if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; return; }
+        try { const r = await api(`api/users/${b.dataset.rm}`, { method: 'DELETE' }); if (!r.ok) throw new Error((await r.json()).error); draw(`Removed ${b.dataset.nm}. Their data is kept on the server, renamed, in case you need it.`); }
+        catch (e) { $('nuE').textContent = e.message; }
+      });
+    };
+    draw();
+  },
+  async signout() {
+    try { await api('api/auth/logout', { method: 'POST' }); } catch {}
+    try { localStorage.removeItem(CACHE); localStorage.removeItem('paydar.user'); } catch {}
+    location.replace('login.html');
+  },
 };
 
 /* ---------- debt payoff planner ---------- */
@@ -922,7 +1006,7 @@ function renderReports() {
 // Upload pay stubs; PayDar keeps the numbers (never the PDF or your name) and projects the year:
 // federal and state income tax on wages, compared with what's being withheld.
 let RULES = null;
-async function loadRules() { try { const r = await fetch('api/tax-rules', { cache: 'no-store' }); if (r.ok) RULES = await r.json(); } catch {} return RULES; }
+async function loadRules() { try { const r = await api('api/tax-rules'); if (r.ok) RULES = await r.json(); } catch {} return RULES; }
 function bracketTax(income, brackets) {
   let tax = 0, low = 0;
   for (const [top, rate] of brackets) {
@@ -1007,7 +1091,7 @@ function renderTax() {
     if ($('stubFile')) $('stubFile').onchange = e => readStub(e.target.files[0]);
     $('rulesBtn').onclick = async () => {
       $('rulesMsg').textContent = 'Checking for new rules…';
-      try { const r = await fetch('api/tax-rules/update', { method: 'POST' }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      try { const r = await api('api/tax-rules/update', { method: 'POST' }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
         await loadRules(); renderTax(); $('rulesMsg').textContent = `Up to date: version ${j.version}, years ${j.years.join(', ')}.`; }
       catch (err) { $('rulesMsg').textContent = (err.message || 'Could not update.') + ' The rules shipped with the app are still used.'; }
     };

@@ -20,23 +20,34 @@ No database or dependencies, just Node. All your data lives in one file: `data/s
 ## Run with Docker (recommended)
 
 ```sh
-# edit APP_PASSWORD in docker-compose.yml first
 docker compose up -d --build
+docker compose logs paydar     # shows the one-time setup code
 ```
 
-Then open `http://<your-server>:8080`.
+Then open `http://<your-server>:8080` and create your account with that setup code.
+
+## Accounts and sign-in
+
+- The first account is the admin. Under **More › People** the admin can add people; each person gets their own private budget.
+- You stay signed in for 90 days on each device. Changing your password signs you out everywhere else.
+- Passwords are stored as scrypt hashes and sessions as hashes, so copying the data folder doesn't reveal them.
+- After 10 wrong passwords from one address, sign-in from there pauses for 15 minutes.
+- Upgrading from an older version: if `APP_USER` / `APP_PASSWORD` were set, they become the admin account; otherwise you'll create one with the setup code. Either way your existing data becomes that account's budget.
+- Behind HTTPS (recommended for use away from home), cookies are marked secure automatically when your proxy sends `X-Forwarded-Proto: https`; set `COOKIE_SECURE=1` to force it.
 
 ## Run without Docker
 
 ```sh
-APP_USER=me APP_PASSWORD=secret node server.js     # Node 18+
+node server.js     # Node 18+; prints the setup code on first run
 ```
 
 | Setting | Default | |
 |---|---|---|
 | `PORT` | `8080` | |
 | `DATA_DIR` | `./data` | where `state.json` and daily backups go |
-| `APP_USER` / `APP_PASSWORD` | not set | turns on a login prompt; leave unset if it's only reachable on your home network or Tailscale |
+| `SETUP_CODE` | random | the code for creating the first account (printed on first run) |
+| `SESSION_DAYS` | `90` | how long you stay signed in |
+| `COOKIE_SECURE` | auto | `1` forces secure cookies |
 
 ## Put it on your phone
 
