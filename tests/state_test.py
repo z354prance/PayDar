@@ -10,7 +10,7 @@ async def main():
     w = lambda t=500: pg.wait_for_timeout(t)
     await pg.goto(U + 'login.html'); await pg.request.post(U + 'api/auth/setup', headers={'X-PayDar': '1'}, data={'code': 'TEST', 'name': 't', 'password': 'test-pass-1'})
     await pg.goto(U); await w(900)
-    await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-tool=tax]'); await w(800)
+    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tool=tax]'); await w(800)
     await pg.set_input_files('#stubFile', 'tests/sample-stub.pdf'); await pg.wait_for_selector('#stGo', timeout=20000); await pg.click('#stGo'); await w(1000)
     head = lambda: pg.inner_text('#taxBody .proj')
     print('from stub:', (await head()).replace('\n', ' | '))

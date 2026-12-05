@@ -18,7 +18,7 @@ async def main():
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U + 'login.html'); await pg.request.post(U + 'api/auth/setup', headers={'X-PayDar': '1'}, data={'code': 'TEST', 'name': 't', 'password': 'test-pass-1'})
     await pg.goto(U); await pg.wait_for_timeout(900)
-    await pg.click('nav [data-tab=more]'); await pg.wait_for_timeout(400); await pg.click('[data-tool=tax]'); await pg.wait_for_timeout(800)
+    await pg.click('nav [data-tab=more]'); await pg.wait_for_timeout(400); await pg.click('#v-more [data-tool=tax]'); await pg.wait_for_timeout(800)
     await pg.set_input_files('#stubFile', 'tests/sample-stub.pdf'); await pg.wait_for_selector('#stGo', timeout=20000); await pg.click('#stGo'); await pg.wait_for_timeout(900)
     bad = 0
     for code, want in EXPECT.items():

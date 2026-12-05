@@ -15,10 +15,10 @@ async def main():
     print('bad code:', await pg.inner_text('#sErr'))
     await pg.fill('#sCode','test'); await pg.click('#sGo'); await w(1500); print('after setup ->', pg.url.split('/')[-1] or 'app')
     # balance correction from Home
-    await pg.click('.trio [data-sheet=fixbal]'); await w(); await pg.fill('#fbA','1234.56'); await pg.click('#fbGo'); await w(900)
+    await pg.click('.duo [data-sheet=fixbal]'); await w(); await pg.fill('#fbA','1234.56'); await pg.click('#fbGo'); await w(900)
     print('balance now:', await pg.inner_text('#bal'))
     # add a person
-    await pg.click('nav [data-tab=more]'); await w(); await pg.screenshot(path=f'{OUT}/a-more.png', full_page=True)
+    await pg.click('nav [data-tab=more]'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.screenshot(path=f'{OUT}/a-settings.png', full_page=True)
     await pg.click('[data-sheet=people]'); await w(800); await pg.fill('#nuN','Sam'); await pg.fill('#nuP','sampass12'); await pg.click('#nuGo'); await w(800)
     print('people:', (await pg.inner_text('#sheetBody')).split('\n')[2:8])
     await pg.screenshot(path=f'{OUT}/a-people.png')
@@ -28,6 +28,6 @@ async def main():
     await pg.fill('#lName','sam'); await pg.fill('#lPass','nope-nope'); await pg.click('#lGo'); await w(); print('wrong pw:', await pg.inner_text('#lErr'))
     await pg.fill('#lPass','sampass12'); await pg.click('#lGo'); await w(1500)
     print('sam sees balance:', await pg.inner_text('#bal'), '| people row for sam?', await pg.is_visible('[data-sheet=people]'))
-    await pg.click('nav [data-tab=more]'); await w(); print('sam admin tools:', await pg.locator('[data-sheet=people]').count())
+    await pg.click('nav [data-tab=more]'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); print('sam admin tools:', await pg.locator('[data-sheet=people]').count())
     print('errors', errs); await b.close()
 asyncio.run(main())

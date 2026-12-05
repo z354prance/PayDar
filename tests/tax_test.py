@@ -13,9 +13,9 @@ async def main():
     await pg.goto('http://localhost:8099/'); await pg.wait_for_timeout(700)
     w=lambda t=400: pg.wait_for_timeout(t)
     if CSV != '-':
-      await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-tool=import]'); await w()
+      await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
       await pg.set_input_files('#iFile', CSV); await w(800); await pg.fill('#ib0','317.12'); await pg.click('#iGo'); await w(1200)
-    await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-tool=tax]'); await w(800)
+    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tool=tax]'); await w(800)
     await pg.screenshot(path=f'{OUT}/t0.png')
     await pg.set_input_files('#stubFile', PDF); await pg.wait_for_selector('#stGo', timeout=20000); await w()
     await pg.screenshot(path=f'{OUT}/t1.png')

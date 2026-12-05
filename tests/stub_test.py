@@ -12,7 +12,7 @@ async def main():
     if not r.ok: await pg.request.post('http://localhost:8099/api/auth/login', headers={'X-PayDar': '1'}, data={'name': 'tester', 'password': 'test-pass-1'})
     await pg.goto('http://localhost:8099/'); await pg.wait_for_timeout(700)
     w=lambda t=400: pg.wait_for_timeout(t)
-    await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-tool=import]'); await w()
+    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
     await pg.set_input_files('#iFile', 'tests/sample-neko.csv'); await w(800); await pg.fill('#ib0','600'); await pg.click('#iGo'); await w(1200)
     # 1) attach to the recorded 10/16 paycheck
     await pg.click('nav [data-tab=history]'); await w(); await pg.fill('#q','Paycheck'); await pg.dispatch_event('#q','input'); await w()

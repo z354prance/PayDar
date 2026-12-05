@@ -13,9 +13,9 @@ async def main():
     for who, pw in [('b', 'test-pass-2'), ('a', 'test-pass-1')]:
       await pg.request.post(U + 'api/auth/logout', headers=H); await pg.request.post(U + 'api/auth/login', headers=H, data={'name': who, 'password': pw})
       await pg.goto(U); await w(900)
-      await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('[data-tool=import]'); await w()
+      await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
       await pg.set_input_files('#iFile', 'tests/sample-neko.csv'); await w(800); await pg.fill('#ib0', '600'); await pg.click('#iGo'); await w(1200)
-    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('[data-tool=startover]'); await w()
+    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=startover]'); await w()
     print('button disabled before typing:', await pg.is_disabled('#soGo'))
     await pg.fill('#soC', 'delete'); await pg.dispatch_event('#soC', 'input'); await pg.click('#soGo'); await w(1200)
     a = json.loads(await pg.evaluate("fetch('api/state').then(r=>r.text())"))

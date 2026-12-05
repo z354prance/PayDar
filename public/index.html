@@ -14,51 +14,67 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>PayDar</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#17110f);--card:light-dark(#fff,#241b1e);--ink:light-dark(#2b1b22,#f8ecef);--soft:light-dark(#86707a,#b39ba5);--line:light-dark(#f1dde3,#3a2b31);--berry:#d8326e;--berryBg:light-dark(#ffe3ec,#45202f);--mint:light-dark(#148a63,#4fd6a4);--red:light-dark(#c2361f,#ff8b74)}
+:root{color-scheme:light dark;--bg:light-dark(#faf8f6,#141113);--card:light-dark(#fff,#201b1e);--ink:light-dark(#1e1a1d,#f4eff1);--soft:light-dark(#6b6269,#a99fa6);--faint:light-dark(#9a9097,#7d737a);--line:light-dark(#ece5e8,#332b30);--berry:#d8326e;--berryBg:light-dark(#fff1f5,#3a1c28);--mintBg:light-dark(#e9f6f0,#14302a);--mint:light-dark(#12805c,#4fd6a4);--red:light-dark(#c2361f,#ff8b74)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 .money{font-variant-numeric:tabular-nums;white-space:nowrap}
 .muted{color:var(--soft);font-size:14px}
-main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 110px)}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 110px)}
 .view[hidden]{display:none}
 h2{font-size:22px;font-weight:800;margin-bottom:12px}
 
+/* page headers */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin:0 4px 6px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.6px}
+.top .acts{display:flex;gap:8px;align-items:center}
+.hello{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--soft)}.hello img{width:28px;height:28px;border-radius:8px}
+.iconbtn{width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex:none}
+.iconbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.iconbtn svg{width:20px;height:20px}
+.dark{height:42px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px}
+.back{display:flex;align-items:center;gap:2px;color:var(--ink);font-weight:600;min-height:44px;padding-right:8px}
 /* home */
-.safe{display:block;width:100%;text-align:left;padding:4px 0 2px}
+.safe{display:block;width:100%;text-align:left;padding:14px 4px 0}
 .safe>span{display:block}
-.safe .muted:first-child{font-weight:700}
-.safe .big{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1.08;margin:2px 0 4px}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 12px}
-.trio>*{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;min-height:64px}
-.trio .muted{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trio b{display:block;font-size:17px;margin-top:2px}
-.ru{display:flex;align-items:center;gap:10px;background:var(--berryBg);border-radius:16px;padding:8px 8px 8px 12px;margin-bottom:22px;min-height:60px}
-.coin{width:28px;height:28px;flex:none;border-radius:50%;background:#ffc23d;box-shadow:inset 0 -3px 0 #d1931a,inset 0 0 0 5px #ffd76e}
-.ru-t{flex:1;min-width:0;line-height:1.25}
-.ru-t b{display:block;color:var(--berry);font-size:17px}
-.ru-t .muted{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ru button{min-height:44px;padding:0 14px;border-radius:12px;font-weight:800;font-size:14px}
+.safe .muted:first-child{font-weight:600}
+.safe .big{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin:4px 0 6px}
+.safe #safeSub{font-size:15px}
+.duo{display:flex;gap:26px;margin:16px 4px 0}
+.duo button{text-align:left;min-height:44px}.duo .muted{display:block}.duo b{display:block;font-size:17px}
+.ru{display:flex;align-items:center;gap:12px;background:var(--berryBg);border-radius:16px;padding:8px 8px 8px 16px;margin-top:14px;min-height:60px}
+.coin{width:22px;height:22px;flex:none;border-radius:50%;background:#ffc23d;box-shadow:inset 0 -3px 0 #d1931a}
+.ru-t{flex:1;min-width:0;line-height:1.3}
+.ru-t b{display:block;font-size:15px}
+.ru-t .muted{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ru button{min-height:44px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px}
 .ru-x{color:var(--soft)}
-.ru-s{background:var(--berry);color:#fff}
-.ru.none button{display:none}
+.ru-s{background:var(--berry);color:#fff;padding:0 16px!important}
+.ru.none{display:none}
 .pill{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;margin-bottom:12px}
 .pill>span:first-child{flex:1;min-width:0}.pill b{display:block}.pill .link{flex:none;min-height:0;padding:0}
 .late{color:var(--red)}
+.desk-only{display:none}
 
 /* lists */
-.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.list{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;text-align:left;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff}
 .row .mid{flex:1;min-width:0}
-.row .mid b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .amt{font-weight:700}
+.row .mid b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .mid .muted{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.row .amt{font-weight:600;font-size:15px}
 .pos{color:var(--mint)}
-.date{font-size:13px;font-weight:700;color:var(--soft);margin:18px 4px 6px}
-.paidoff{margin-top:18px}.paidoff summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--soft);padding:12px 14px;border:1.5px dashed var(--line,#ddd);border-radius:14px;list-style:none}.paidoff summary::-webkit-details-marker{display:none}.paidoff[open] summary{margin-bottom:8px}
+.date{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:700;color:var(--soft);letter-spacing:.2px;text-transform:uppercase;margin:22px 4px 8px}
+.date .r{font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:700}
+.date .link{font-size:14px;text-transform:none;letter-spacing:0;font-weight:600;min-height:0;padding:0}
+.payrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:var(--mintBg);border-radius:16px;margin-bottom:8px;text-align:left;font-weight:600}.payrow span:first-child{flex:1}.payrow .amt{color:var(--mint);font-weight:700}
+.foot{text-align:center;margin-top:14px}.foot .muted{font-size:13px}
+.paidoff{margin-top:10px}.paidoff summary{cursor:pointer;display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--soft);padding:13px 16px;border:1px dashed light-dark(#d9cfd4,#4a3f45);border-radius:16px;list-style:none}.paidoff summary::after{content:'Show';font-weight:500;font-size:13px}.paidoff[open] summary::after{content:'Hide'}.paidoff summary::-webkit-details-marker{display:none}.paidoff[open] summary{margin-bottom:8px}
 .empty{padding:28px 16px;text-align:center;color:var(--soft)}
 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .hd h2{margin:0}
@@ -66,11 +82,11 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px}
 .paid .ic{background:var(--mint)!important}
 
 /* tab bar */
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center;z-index:5}
-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--soft);min-height:48px;justify-content:center}
-nav button[aria-current=page]{color:var(--berry)}
-nav svg{width:24px;height:24px}
-.fab{width:60px;height:60px;border-radius:50%;background:var(--berry);color:#fff;margin:-28px auto 0;box-shadow:0 6px 18px rgba(216,50,110,.4);display:grid;place-items:center;font-size:32px;font-weight:300;line-height:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);display:grid;grid-template-columns:1fr 1fr 68px 1fr 1fr;align-items:center;z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--faint);min-height:48px;justify-content:center}
+nav button[aria-current=page]{color:var(--ink);font-weight:700}
+nav svg{width:22px;height:22px}
+.fab{width:52px;height:52px;border-radius:16px;background:var(--ink);color:var(--bg)!important;margin:0 auto;display:grid;place-items:center;font-size:28px;font-weight:300;line-height:1}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(20,10,14,.45);z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -81,30 +97,45 @@ nav svg{width:24px;height:24px}
 .close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;background:var(--bg);color:var(--soft);font-size:24px;line-height:1;display:grid;place-items:center}
 .sheet h3{padding-right:44px}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
-.sheet h3{font-size:19px;font-weight:800;margin-bottom:14px}
-.seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:14px}
-.seg button{min-height:40px;border-radius:10px;font-weight:700;font-size:15px;color:var(--soft)}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.amtIn{display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;letter-spacing:-1px;margin:4px 0}
-.amtIn input{width:6.2ch;border:0;background:none;font-size:48px;font-weight:800;text-align:left;outline:none;padding:0;letter-spacing:-1px}
-.hint{text-align:center;font-size:14px;font-weight:700;color:var(--berry);min-height:20px;margin-bottom:12px}
+.sheet h3{font-size:19px;font-weight:700;margin-bottom:14px}
+.seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;background:light-dark(#efe9ec,#2a2427);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{min-height:40px;border-radius:10px;font-weight:600;font-size:15px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.amtIn{display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800;letter-spacing:-1.5px;margin:4px 0}
+.amtIn input{width:5.6ch;field-sizing:content;min-width:2.4ch;max-width:8ch;border:0;background:none;font-size:52px;font-weight:800;text-align:left;outline:none;padding:0;letter-spacing:-1.5px}
+.hint{text-align:center;font-size:14px;font-weight:600;color:var(--berry);min-height:20px;margin-bottom:14px}
 .sugs{display:flex;gap:8px;overflow-x:auto;margin:-4px -18px 4px;padding:0 18px 8px;scrollbar-width:none}
 .sugs:empty{display:none}
 .sg{flex:none;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;min-height:52px;max-width:220px}
 .sg b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg .muted{font-size:12px;white-space:nowrap}
-.drow2{display:flex;align-items:center;gap:12px}.drow2 .l{margin:0 0 12px;flex:none}.drow2 .field{flex:1}
+.frows{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:14px 0 16px}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:0 16px;border-top:1px solid var(--line);font-weight:600;font-size:15px;text-align:left}
+.frow:first-child{border-top:0}.frow>span:last-child{color:var(--ink);font-weight:600}.frow .v::after{content:' ›';color:var(--faint)}
+.frow input{border:0;background:none;font:inherit;font-weight:600;text-align:right;min-height:44px;color:var(--ink)}
+.pick{padding:4px 12px 10px;border-top:1px solid var(--line)}.pick .chips,.pick .opts{margin:8px 0 0}
+.usual{font-size:13px;color:var(--soft);margin:-4px 2px 0;min-height:18px}.usual b{color:var(--ink)}
+.amtIn{margin:14px 0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chips button{padding:0 14px;min-height:38px;border-radius:99px;border:1.5px solid var(--line);font-size:14px;font-weight:700}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.field{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px;margin-bottom:12px}
-.field:focus,.amtIn input:focus{outline:none;border-color:var(--berry)}
+.chips button,.opts button{font-weight:600}
+.field{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;background:var(--card);font-size:16px;margin-bottom:12px}
+.field:focus,.amtIn input:focus{outline:none;border-color:var(--ink)}
 label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 0 4px 2px}
-.go{width:100%;min-height:52px;border-radius:14px;background:var(--berry);color:#fff;font-weight:800;font-size:17px}
+.go{width:100%;min-height:54px;border-radius:16px;background:var(--berry);color:#fff;font-weight:700;font-size:17px}
 .go.alt{background:var(--bg);color:var(--ink);margin-top:8px}
 .go.danger{background:none;color:var(--red);margin-top:4px}
 .go:disabled{opacity:.4}
-.proj{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.have{display:flex;gap:28px;margin:10px 4px 0}.have .muted{font-weight:600}.have b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.tile{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}.tile .muted{display:block;font-size:13px;font-weight:600}.tile b{display:block;font-size:20px;font-weight:800;margin-top:2px}.tile .go-l{display:block;font-size:13px;color:var(--berry);font-weight:600;margin-top:6px}
+.addline{display:block;margin:12px auto 0}
+.set .date{font-size:12px;margin:20px 6px 6px}
+.set .row{min-height:50px;padding:0 16px}.set .row .mid b{font-weight:500}.set .row .val{color:var(--soft);font-size:15px}.set .row .chev{color:var(--faint)}
+.set .row.red .mid b{color:var(--red)}
+.signout{display:block;margin:18px auto 0;color:var(--red);font-weight:600}
 .proj .big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin:2px 0}
 .proj .lo{font-size:28px;font-weight:800;letter-spacing:-.5px}
 .proj .split{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
@@ -148,9 +179,10 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
   body{padding-left:88px}
   main{max-width:760px;padding:32px 32px 48px}
   nav{top:0;bottom:0;right:auto;width:88px;border-top:0;border-right:1px solid var(--line);grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;gap:6px;padding:calc(env(safe-area-inset-top) + 18px) 8px 18px}
-  nav .fab{order:-1;margin:0 auto 14px;width:56px;height:56px}
+  nav .fab{order:-1;margin:0 auto 14px}
   nav button{min-height:60px;border-radius:14px;font-size:12px}
-  nav button[aria-current=page]{background:var(--berryBg)}
+  nav button[aria-current=page]{background:var(--bg)}
+  nav{align-content:stretch}
   .sheet{top:50%;bottom:auto;left:50%;right:auto;width:calc(100% - 48px);max-width:480px;margin:0;border-radius:24px;padding:22px 24px;max-height:86vh;transform:translate(-50%,-47%) scale(.98);opacity:0;transition:transform .2s,opacity .2s}
   .sheet.on{transform:translate(-50%,-50%);opacity:1}
   .sheet:not(.on){transition:transform .2s,opacity .2s,visibility 0s .2s}
@@ -159,7 +191,6 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
   .sync{right:20px;top:14px}
   .cd{aspect-ratio:auto;height:64px}
   .safe .big{font-size:64px}
-  .hd .link{font-size:15px}
 }
 /* ---------- desktop: sidebar, two columns ---------- */
 @media (min-width:1100px){
@@ -168,31 +199,27 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
   nav{width:232px;padding:28px 16px;gap:4px}
   .brand{display:flex;align-items:center;gap:10px;order:-2;margin:0 8px 22px;text-decoration:none;color:var(--ink)}
   .brand img{width:40px;height:40px;border-radius:11px}.brand span{font-size:24px;font-weight:800;letter-spacing:-.5px}.brand b{color:var(--berry)}
-  nav .fab{order:-1;width:100%;height:52px;border-radius:14px;margin:0 0 18px;font-size:24px;font-weight:600;gap:8px;display:flex;flex-direction:row;align-items:center;justify-content:center}
-  nav .fab::after{font-weight:800}
-  nav .fab::after{content:"Add";font-size:16px}
+  nav .fab{order:-1;width:100%;height:50px;border-radius:14px;margin:0 0 18px;font-size:24px;font-weight:400;gap:8px;display:flex;flex-direction:row;align-items:center;justify-content:center}
+  nav .fab::after{content:"Add";font-size:16px;font-weight:700}
   nav button:not(.fab){flex-direction:row;justify-content:flex-start;gap:14px;padding:0 14px;min-height:48px;font-size:15px}
-  #v-home:not([hidden]),#v-bills:not([hidden]),#v-more:not([hidden]){display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px 40px;align-items:start}
-  #v-bills>.hd{grid-column:1/-1}
-  #v-bills .col-a{position:sticky;top:32px}
-  #v-home .col-b>.hd:first-child,.col-b h2.first{margin-top:0}
-  #v-debt,#v-tax,#v-history{max-width:820px}
+  #v-home:not([hidden]),#v-bills:not([hidden]),#v-more:not([hidden]){display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 48px;align-items:start}
+  .view>.top{grid-column:1/-1}
+  #v-bills .col-a{position:sticky;top:32px;margin-top:22px}
+  #v-more .col-b{margin-top:12px}#v-more .tiles{grid-template-columns:1fr;max-width:340px}
+  #v-debt,#v-tax,#v-history,#v-settings{max-width:820px}
   .toast{left:calc(50% + 116px)}
   .sheet{max-width:520px}
 }
 
 nav .desk{display:none}
+@media (min-width:700px){nav .desk{display:flex}}
 @media (min-width:1100px){
   nav .mob{display:none}
-  nav .desk{display:flex}
-  nav .sep{display:block;height:1px;background:var(--line);margin:14px 8px}
-  nav .small{min-height:38px;font-size:14px;color:var(--soft);font-weight:600}
-  nav .small:hover,nav button:not(.fab):hover{background:var(--bg);color:var(--ink)}
-  body:not(.is-admin) nav .admin-only{display:none}
+  nav .push{margin-top:auto}
+  nav button:not(.fab):hover{background:var(--bg);color:var(--ink)}
   nav svg{flex:none}
-  #v-more:not([hidden]){display:block;max-width:820px}
-  #v-more .col-b{display:none}
-  .back{visibility:hidden}
+  .desk-only{display:block}
+  .top .iconbtn[data-tab=settings],.hello img{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -201,91 +228,83 @@ nav .desk{display:none}
 <div class="sync" id="sync"></div>
 <main>
   <section class="view" id="v-home">
-   <div class="col-a">
-    <button class="safe" data-tab="bills">
-      <span class="muted">Safe to spend</span>
-      <span class="big money" id="safe">$0.00</span>
-      <span class="muted" id="safeSub"></span>
-    </button>
-    <div class="trio">
-      <button data-sheet="fixbal" aria-label="Correct your balance"><span class="muted">Balance ›</span><b class="money" id="bal">$0.00</b></button>
-      <button data-tab="bills"><span class="muted" id="dueLbl">Bills due</span><b class="money" id="due">$0.00</b></button>
-      <button data-sheet="savings"><span class="muted">Savings ›</span><b class="money pos" id="sav">$0.00</b></button>
+    <header class="top"><span class="hello"><img src="icon-192.png" alt=""><span id="todayLbl"></span></span><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+    <div class="col-a">
+      <button class="safe" data-tab="bills">
+        <span class="muted">Safe to spend</span>
+        <span class="big money" id="safe">$0.00</span>
+        <span class="muted" id="safeSub"></span>
+      </button>
+      <div class="duo">
+        <button data-sheet="fixbal" aria-label="Checking balance, tap to correct"><span class="muted" id="balLbl">Checking</span><b class="money" id="bal">$0.00</b></button>
+        <button data-tab="bills"><span class="muted" id="dueLbl">Bills before payday</span><b class="money" id="due">$0.00</b></button>
+      </div>
+      <div class="date"><span id="soonLbl">Before payday</span><button class="link" data-tab="bills">All bills</button></div>
+      <div id="soon"></div>
+      <div class="ru" id="ru">
+        <span class="coin" aria-hidden="true"></span>
+        <span class="ru-t"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></span>
+        <button class="ru-x" id="cancel">Return</button><button class="ru-s" id="move">Save</button>
+      </div>
     </div>
-    <div class="ru" id="ru">
-      <span class="coin" aria-hidden="true"></span>
-      <span class="ru-t"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></span>
-      <button class="ru-x" id="cancel">Cancel</button><button class="ru-s" id="move">Save it</button>
+    <div class="col-b desk-only">
+      <div class="date"><span>Recent</span><button class="link" data-tab="history">See all</button></div>
+      <div class="list" id="recent"></div>
     </div>
-   </div>
-   <div class="col-b">
-    <div class="hd"><h2>Recent</h2><button class="link" data-tab="history">See all</button></div>
-    <div class="list" id="recent"></div>
-   </div>
   </section>
 
   <section class="view" id="v-bills" hidden>
-    <div class="hd"><h2>Bills</h2><button class="link" data-sheet="bill">+ Add</button></div>
-    <div class="col-a"><div class="proj" id="proj"></div></div>
+    <header class="top"><h1>Bills</h1><span class="acts"><button class="iconbtn" id="calBtn" aria-label="Calendar view" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button><button class="dark" data-sheet="bill">Add bill</button></span></header>
+    <div class="col-a desk-only"><div class="proj" id="proj"></div></div>
     <div class="col-b">
-    <div class="seg" style="margin:14px 0"><button data-bv="pay" aria-pressed="true">Pay period</button><button data-bv="cal" aria-pressed="false">Calendar</button><button data-bv="up" aria-pressed="false">30 days</button><button data-bv="all" aria-pressed="false">All</button></div>
-    <div id="bills"></div>
+      <div id="bills"></div>
+      <div class="foot" id="billsFoot"></div>
     </div>
   </section>
 
+  <section class="view" id="v-history" hidden>
+    <header class="top"><h1>Activity</h1></header>
+    <div class="seg" style="margin:8px 0 12px"><button data-hv="list" aria-pressed="true">Transactions</button><button data-hv="rep" aria-pressed="false">Reports</button></div>
+    <input class="field" id="q" placeholder="Search" aria-label="Search" type="search">
+    <div id="hist"></div>
+  </section>
+
   <section class="view" id="v-more" hidden>
-   <div class="col-a">
-    <div class="hd"><h2>Accounts</h2><button class="link" data-sheet="account">+ Add</button></div>
-    <p class="muted" id="netWorth" style="margin:-6px 0 12px"></p>
-    <div id="accts"></div>
-   </div>
-   <div class="col-b">
-    <h2 class="first">Tools</h2>
-    <div class="list" id="tools"></div>
-    <h2 style="margin-top:24px">Your account</h2>
-    <div class="list" id="me"></div>
-   </div>
+    <header class="top"><h1>Accounts</h1><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+    <div class="col-a">
+      <div class="have" id="netWorth"></div>
+      <div id="accts"></div>
+      <button class="link addline" data-sheet="account">+ Add account</button>
+    </div>
+    <div class="col-b"><div class="tiles" id="tiles"></div></div>
+  </section>
+
+  <section class="view set" id="v-settings" hidden>
+    <header class="top" style="justify-content:flex-start;gap:2px;margin-left:-6px"><button class="back" data-tab="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 style="font-size:24px">Settings</h1></header>
+    <div id="settingsBody"></div>
   </section>
 
   <section class="view" id="v-debt" hidden>
-    <div class="hd"><button class="link back" data-tab="more">‹ More</button><button class="link" data-sheet="balances">Balances</button></div>
+    <header class="top"><button class="back" data-tab="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Accounts</button><button class="link" data-sheet="balances">Balances</button></header>
     <h2>Debt payoff</h2>
     <div id="debtBody"></div>
   </section>
 
   <section class="view" id="v-tax" hidden>
-    <div class="hd"><button class="link back" data-tab="more">‹ More</button></div>
+    <header class="top"><button class="back" data-tab="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Accounts</button></header>
     <h2>Taxes</h2>
     <div id="taxBody"></div>
-  </section>
-
-  <section class="view" id="v-history" hidden>
-    <h2>History</h2>
-    <div class="seg" style="margin-bottom:12px"><button data-hv="list" aria-pressed="true">Transactions</button><button data-hv="rep" aria-pressed="false">Reports</button></div>
-    <input class="field" id="q" placeholder="Search" aria-label="Search">
-    <div id="hist"></div>
   </section>
 </main>
 
 <nav>
   <a class="brand" href="./" aria-label="PayDar home"><img src="icon-192.png" alt=""><span>Pay<b>Dar</b></span></a>
-  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-tab="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Bills</button>
+  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Bills</button>
   <button class="fab" data-sheet="add" aria-label="Add">+</button>
-  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
-  <button class="mob" data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
-  <button class="desk" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Accounts</button>
-  <button class="desk" data-tab="debt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Debt payoff</button>
-  <button class="desk" data-tab="tax"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l2 3v15H5V6z"/><path d="M9 11h6M9 15h4"/></svg>Taxes</button>
-  <span class="desk sep" aria-hidden="true"></span>
-  <button class="desk small" data-tool="categories">Categories</button>
-  <button class="desk small" data-tool="import">Import from Neko</button>
-  <button class="desk small admin-only" data-sheet="people">People</button>
-  <button class="desk small" data-tool="backup">Download backup</button>
-  <button class="desk small" data-sheet="restore">Restore from backup</button>
-  <button class="desk small" data-sheet="startover">Start over</button>
-  <button class="desk small" data-sheet="password">Change password</button>
-  <button class="desk small" data-sheet="signout">Sign out</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Accounts</button>
+  <button class="desk push" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
