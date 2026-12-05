@@ -11,7 +11,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const USER = process.env.APP_USER || '';
 const PASS = process.env.APP_PASSWORD || '';
 // where "Update tax rules" fetches the latest rules file from
-const RULES_URL = process.env.RULES_URL || 'https://raw.githubusercontent.com/z354prance/PayDar/main/public/tax-rules.json';
+const RULES_URL = process.env.RULES_URL || 'https://raw.githubusercontent.com/z354prance/paydar/main/public/tax-rules.json';
 const RULES_FILE = path.join(DATA_DIR, 'tax-rules.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
