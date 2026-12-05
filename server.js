@@ -10,6 +10,9 @@ const DATA_FILE = path.join(DATA_DIR, 'state.json');
 const PUBLIC = path.join(__dirname, 'public');
 const USER = process.env.APP_USER || '';
 const PASS = process.env.APP_PASSWORD || '';
+// where "Update tax rules" fetches the latest rules file from
+const RULES_URL = process.env.RULES_URL || 'https://raw.githubusercontent.com/z354prance/PayDar/main/public/tax-rules.json';
+const RULES_FILE = path.join(DATA_DIR, 'tax-rules.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -41,7 +44,7 @@ function authed(req) {
   return safeEqual(u, USER || u) && safeEqual(p.join(':'), PASS);
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 
 function send(res, code, body, type = 'application/json') {
@@ -79,6 +82,24 @@ const server = http.createServer((req, res) => {
       return;
     }
     return send(res, 405, { error: 'method' });
+  }
+
+  // tax rules: the newer of the copy shipped with the app and one fetched with "Update tax rules"
+  if (url.pathname === '/api/tax-rules' && req.method === 'GET') {
+    const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+    const a = read(path.join(PUBLIC, 'tax-rules.json')), b = read(RULES_FILE);
+    return send(res, 200, b && (!a || String(b.version) > String(a.version)) ? b : a || {});
+  }
+  if (url.pathname === '/api/tax-rules/update' && req.method === 'POST') {
+    fetch(RULES_URL, { signal: AbortSignal.timeout(15000) })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => {
+        if (!j || typeof j !== 'object' || !j.years || !j.version) throw new Error('not a rules file');
+        fs.writeFileSync(RULES_FILE, JSON.stringify(j, null, 1));
+        send(res, 200, { ok: true, version: j.version, years: Object.keys(j.years) });
+      })
+      .catch(e => send(res, 502, { error: 'Could not get rules: ' + e.message }));
+    return;
   }
 
   if (url.pathname === '/api/export') {

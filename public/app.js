@@ -274,6 +274,7 @@ function render() {
   renderHist();
   renderMore();
   if (!$('v-debt').hidden) renderDebt();
+  if (!$('v-tax').hidden) renderTax();
 }
 let billView = 'pay', payIdx = 0;
 function renderBills(tl) {
@@ -372,7 +373,7 @@ function renderMore() {
     return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
   const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
-  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
+  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
 }
 
@@ -391,8 +392,9 @@ $('q').oninput = renderHist;
 
 /* ---------- tabs ---------- */
 function tab(name) {
-  for (const v of ['home', 'bills', 'history', 'more', 'debt']) $('v-' + v).hidden = v !== name;
+  for (const v of ['home', 'bills', 'history', 'more', 'debt', 'tax']) $('v-' + v).hidden = v !== name;
   if (name === 'debt') renderDebt();
+  if (name === 'tax') (RULES ? Promise.resolve() : loadRules()).then(renderTax);
   document.querySelectorAll('nav [data-tab]').forEach(b => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -658,6 +660,7 @@ const SHEETS = {
   import() { openImport(); },
   balances() { balancesSheet(); },
   cushion() { cushionSheet(); },
+  taxadj() { taxAdjSheet(); },
 };
 
 /* ---------- debt payoff planner ---------- */
@@ -826,6 +829,136 @@ function cushionSheet() {
   $('cuGo').onclick = () => { const raw = parseFloat(String($('cuA').value).replace(/[$,\s]/g, '')); const v = isFinite(raw) && raw >= 0 ? Math.round(raw * 100) : 0; closeSheet(); act(s => { s.cushion = v; }, 'Cushion saved'); };
 }
 
+/* ---------- tax estimator ---------- */
+// Upload pay stubs; PayDar keeps the numbers (never the PDF or your name) and projects the year:
+// federal and state income tax on wages, compared with what's being withheld.
+let RULES = null;
+async function loadRules() { try { const r = await fetch('api/tax-rules', { cache: 'no-store' }); if (r.ok) RULES = await r.json(); } catch {} return RULES; }
+function bracketTax(income, brackets) {
+  let tax = 0, low = 0;
+  for (const [top, rate] of brackets) {
+    const hi = top == null ? Infinity : top;
+    if (income > low) tax += (Math.min(income, hi) - low) * rate / 100;
+    low = hi; if (income <= hi) break;
+  }
+  return Math.round(tax);
+}
+const STATE_CODES = { Kansas: 'KS', Missouri: 'MO', Oklahoma: 'OK', Nebraska: 'NE', Colorado: 'CO' };
+function taxEstimate(year) {
+  const T = S.tax || {}, stubs = (T.stubs || []).filter(s => s.payDate.startsWith(year)).sort((a, b) => a.payDate.localeCompare(b.payDate));
+  const last = stubs[stubs.length - 1];
+  const rules = RULES?.years?.[year];
+  if (!last) return { year, none: true, rules };
+  // checks left this year: the paycheck schedule after the stub's pay date, unless set by hand
+  const pay = S.bills.find(x => isPay(x));
+  let left = 0;
+  if (T.left?.[year] != null) left = T.left[year];
+  else { let d = last.payDate, f = pay || { freq: '2week' }; for (let i = 0; i < 60; i++) { d = advance(f, d); if (!d || !d.startsWith(year)) break; left++; } }
+  const per = k => last[k].cur, ytd = k => last[k].ytd;
+  const extra = T.extra?.[year] || 0;               // bonuses or other wages still to come (taxable)
+  const wages = ytd('taxable') + left * per('taxable') + extra;
+  const fedWh = ytd('fed') + left * per('fed') + Math.round(extra * 0.22);
+  const stWh = ytd('stateWh') + left * per('stateWh') + Math.round(extra * 0.055);
+  const out = { year, last, left, wages, fedWh, stWh, extra, rules, credits: T.credits?.[year] || 0 };
+  if (!rules) return { ...out, noRules: true };
+  const F = rules.federal.single, fedTaxable = Math.max(0, wages - F.std);
+  out.fedTax = Math.max(0, bracketTax(fedTaxable, F.brackets) - out.credits);
+  out.fedStd = F.std; out.fedTaxable = fedTaxable; out.fed = fedWh - out.fedTax;
+  const code = STATE_CODES[last.state] || T.state, St = code && rules.states?.[code]?.single;
+  if (St) {
+    const stTaxable = Math.max(0, wages - St.std - (St.exemption || 0));
+    out.stCode = code; out.stName = rules.states[code].name; out.stStd = St.std + (St.exemption || 0); out.stTaxable = stTaxable;
+    out.stTax = bracketTax(stTaxable, St.brackets); out.st = stWh - out.stTax;
+  } else out.stMissing = last.state || code || 'your state';
+  return out;
+}
+function renderTax() {
+  const el = $('taxBody'), now = new Date().getFullYear();
+  const years = [...new Set([String(now), ...((S.tax?.stubs) || []).map(s => s.payDate.slice(0, 4))])].sort().reverse();
+  const yr = S.taxYear && years.includes(S.taxYear) ? S.taxYear : years[0];
+  const E = taxEstimate(yr);
+  const res = (v, who) => v >= 0 ? `<span class="pos">${fmt(v)} back</span>` : `<span class="late">${fmt(-v)} owed</span>`;
+  const upload = `<label class="go" style="display:grid;place-items:center;cursor:pointer;margin-top:12px">Upload a pay stub (PDF)<input type="file" id="stubFile" accept="application/pdf,.pdf" hidden></label>
+    <p class="muted" id="stubMsg" style="margin-top:8px">Read on this device. PayDar keeps only the numbers, not the file or your name and address.</p>`;
+  const yrs = years.length > 1 ? `<div class="seg">${years.map(y => `<button data-ty="${y}" aria-pressed="${y === yr}">${y}</button>`).join('')}</div>` : '';
+  const rulesNote = `<div class="list" style="margin-top:18px"><button class="row" id="rulesBtn"><span class="mid"><b>Tax rules</b><span class="muted">${RULES ? `Version ${esc(RULES.version)} · years ${Object.keys(RULES.years || {}).map(esc).join(', ')}` : 'Not loaded'}</span></span><span class="link">Update</span></button></div>
+    <p class="muted" id="rulesMsg" style="margin-top:8px"></p>`;
+  if (E.none) { el.innerHTML = yrs + `<div class="proj"><b>No pay stubs for ${esc(yr)} yet</b><p class="muted" style="margin:6px 0 0">Upload your latest stub. Its year-to-date totals are enough to estimate your refund or what you'll owe.</p></div>` + upload + rulesNote; wire(); return; }
+  if (E.noRules) { el.innerHTML = yrs + `<div class="proj" style="border-color:var(--red)"><b class="late">No ${esc(yr)} tax rules yet</b><p class="muted" style="margin:6px 0 0">Tap Update below to get the latest rules file. Rules for a new year are usually published in October or November.</p></div>` + upload + rulesNote; wire(); return; }
+  const total = E.fed + (E.st ?? 0);
+  const line = (a, b, cls = '') => `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)"><span class="muted">${a}</span><b class="money ${cls}">${b}</b></div>`;
+  el.innerHTML = yrs + `<div class="proj">
+      <div class="muted">${esc(yr)} estimate, ${E.year < now ? 'final year' : 'projected to Dec 31'}</div>
+      <div class="big money">${total >= 0 ? fmt(total) + ' back' : fmt(-total) + ' owed'}</div>
+      <div class="split"><span><span class="muted">Federal</span><br><b class="money">${res(E.fed)}</b></span>
+        ${E.st != null ? `<span><span class="muted">${esc(E.stName)}</span><br><b class="money">${res(E.st)}</b></span>` : `<span><span class="muted">State</span><br><b class="muted">${esc(E.stMissing)} not in rules</b></span>`}</div></div>
+    <div class="proj" style="margin-top:12px">
+      <b>From your ${esc(short(E.last.payDate))} stub</b>
+      ${line('Taxable wages so far', fmt(E.last.taxable.ytd))}
+      ${line(`Plus ${E.left} more check${E.left === 1 ? '' : 's'} at ${fmt(E.last.taxable.cur)}`, fmt(E.left * E.last.taxable.cur))}
+      ${E.extra ? line('Plus bonuses / other wages', fmt(E.extra)) : ''}
+      ${line('Projected taxable wages', fmt(E.wages))}
+      <b style="display:block;margin-top:12px">Federal</b>
+      ${line('Standard deduction', '−' + fmt(E.fedStd))}
+      ${line('Tax on ' + fmt(E.fedTaxable), fmt(E.fedTax + E.credits))}
+      ${E.credits ? line('Credits', '−' + fmt(E.credits)) : ''}
+      ${line('Withheld (projected)', fmt(E.fedWh))}
+      ${E.st != null ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>
+      ${line('Standard deduction + exemption', '−' + fmt(E.stStd))}
+      ${line('Tax on ' + fmt(E.stTaxable), fmt(E.stTax))}
+      ${line('Withheld (projected)', fmt(E.stWh))}` : ''}
+    </div>
+    <button class="pill" data-sheet="taxadj" style="margin-top:12px"><span><b>Adjust the projection</b><span class="muted">Checks left, bonuses still coming, tax credits</span></span><span class="link">Edit</span></button>
+    <p class="muted">An estimate for wages only, single filer. It doesn't include other income, other credits or itemized deductions. Not tax advice.</p>` + upload +
+    `<div class="date">Stubs saved</div><div class="list">${(S.tax.stubs || []).filter(s => s.payDate.startsWith(yr)).sort((a, b) => b.payDate.localeCompare(a.payDate)).map(s => `<button class="row" data-stub="${esc(s.payDate)}"><span class="mid"><b>${esc(short(s.payDate))}</b><span class="muted">Gross ${fmt(s.gross.cur)} · YTD ${fmt(s.gross.ytd)}</span></span><span class="muted">Remove</span></button>`).join('')}</div>` + rulesNote;
+  wire();
+  function wire() {
+    el.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => act(s => { s.taxYear = b.dataset.ty; }));
+    el.querySelectorAll('[data-stub]').forEach(b => b.onclick = () => act(s => { s.tax.stubs = s.tax.stubs.filter(z => z.payDate !== b.dataset.stub); }, 'Stub removed'));
+    if ($('stubFile')) $('stubFile').onchange = e => readStub(e.target.files[0]);
+    $('rulesBtn').onclick = async () => {
+      $('rulesMsg').textContent = 'Checking for new rules…';
+      try { const r = await fetch('api/tax-rules/update', { method: 'POST' }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+        await loadRules(); renderTax(); $('rulesMsg').textContent = `Up to date: version ${j.version}, years ${j.years.join(', ')}.`; }
+      catch (err) { $('rulesMsg').textContent = (err.message || 'Could not update.') + ' The rules shipped with the app are still used.'; }
+    };
+  }
+}
+async function readStub(file) {
+  if (!file) return;
+  $('stubMsg').textContent = 'Reading…';
+  try {
+    const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+    const { readStubText, parseStub } = await import('./stub.js');
+    const st = parseStub(await readStubText(pdfjs, new Uint8Array(await file.arrayBuffer())));
+    const row = (a, v) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${a}</span><span class="money"><b>${fmt(v.cur)}</b> <span class="muted">· ${fmt(v.ytd)} YTD</span></span></div>`;
+    openSheet(`<h3>Stub from ${esc(short(st.payDate))}</h3>
+      <p class="muted" style="margin:-6px 0 10px">Check these against your stub. Only these numbers are saved.</p>
+      ${row('Gross pay', st.gross)}${row('Federal withheld', st.fed)}${st.state ? row(esc(st.state) + ' withheld', st.stateWh) : ''}
+      ${row('Social Security', st.ss)}${row('Medicare', st.med)}${row('401(k)', st.k401)}${row('Medical, FSA (pre-tax)', st.pretax)}${row('Taxable wages', st.taxable)}${row('Net pay', st.net)}
+      <button class="go" id="stGo" style="margin-top:14px">Save stub</button>`);
+    $('stGo').onclick = () => {
+      closeSheet();
+      act(s => { s.tax ||= {}; s.tax.stubs = (s.tax.stubs || []).filter(z => z.payDate !== st.payDate).concat(st); s.taxYear = st.payDate.slice(0, 4); }, 'Stub saved');
+    };
+  } catch (err) { $('stubMsg').textContent = (err.message || 'Could not read that PDF.') + ' Make sure it is the earnings statement PDF.'; }
+}
+function taxAdjSheet() {
+  const yr = S.taxYear || String(new Date().getFullYear()), E = taxEstimate(yr), T = S.tax || {};
+  openSheet(`<h3>Adjust ${esc(yr)} projection</h3>
+    <label class="l" for="txL">Paychecks still to come this year</label><input class="field" id="txL" inputmode="numeric" value="${E.left ?? ''}">
+    <label class="l" for="txE">Bonuses or extra wages still to come (taxable)</label><input class="field" id="txE" inputmode="decimal" value="${T.extra?.[yr] ? (T.extra[yr] / 100).toFixed(2) : ''}" placeholder="$0.00">
+    <label class="l" for="txC">Federal tax credits (e.g. Saver's Credit)</label><input class="field" id="txC" inputmode="decimal" value="${T.credits?.[yr] ? (T.credits[yr] / 100).toFixed(2) : ''}" placeholder="$0.00">
+    <button class="go" id="txGo">Save</button><button class="go alt" id="txAuto">Count checks from my pay schedule</button>`);
+  const save = auto => {
+    const l = parseInt($('txL').value, 10), e = toC($('txE').value), c = toC($('txC').value); closeSheet();
+    act(s => { s.tax ||= {}; s.tax.left ||= {}; s.tax.extra ||= {}; s.tax.credits ||= {};
+      if (auto || !isFinite(l)) delete s.tax.left[yr]; else s.tax.left[yr] = l; s.tax.extra[yr] = e; s.tax.credits[yr] = c; }, 'Saved');
+  };
+  $('txGo').onclick = () => save(false); $('txAuto').onclick = () => save(true);
+}
+
 /* ---------- import from Neko (CSV export) ---------- */
 function parseCSV(text) {
   const rows = []; let row = [], cell = '', q = false;
@@ -991,7 +1124,7 @@ document.addEventListener('click', e => {
   else if (d.tx) SHEETS.tx(d.tx);
   else if (d.acct) SHEETS.account(d.acct);
   else if (d.tool === 'backup') location.href = 'api/export';
-  else if (d.tool === 'debt') tab('debt');
+  else if (d.tool === 'debt' || d.tool === 'tax') tab(d.tool);
   else if (d.tool) SHEETS[d.tool]();
   else if (d.bill) SHEETS.billActions(d.bill);
 });

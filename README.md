@@ -57,3 +57,23 @@ public/index.html   layout and styles
 public/app.js       the app
 public/sw.js        offline support
 ```
+
+## Taxes
+
+Upload a pay stub PDF under **More › Taxes**. It's read on your device; only the numbers are saved
+(gross pay, taxes withheld, 401(k) and pre-tax deductions, current and year to date), never the file,
+your name or your address. PayDar projects the rest of the year from your pay schedule and estimates
+your federal and state refund or amount owed. It's tuned for Paycom stubs; other stubs that use the
+same labels usually work.
+
+The brackets, standard deductions and state rates live in `public/tax-rules.json`, one entry per year.
+Each fall, when the IRS and your state publish the next year's numbers, add that year to the file and
+push it. **Update tax rules** in the app downloads the latest file from this repo (set `RULES_URL` to
+use another location), so every copy picks it up without reinstalling.
+
+## Debt payoff
+
+**More › Debt payoff plan** plans from today using your bill and paycheck schedules, your recent
+everyday spending and each debt's APR. Each payday it keeps your cushion plus the bills due before the
+next payday, and sends the rest to the next debt (free up the most cash, highest APR, or smallest
+balance). Fill in balances under **Balances**, or paste `name, balance, APR` lines.

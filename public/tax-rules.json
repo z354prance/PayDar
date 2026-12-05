@@ -1,0 +1,16 @@
+{
+  "version": "2026-12-04",
+  "note": "Amounts in cents. brackets: [top of bracket, rate %], null = no top. Update each fall when the IRS and states publish next year's numbers.",
+  "years": {
+    "2026": {
+      "federal": { "single": { "std": 1610000, "brackets": [[1240000, 10], [5040000, 12], [10570000, 22], [20177500, 24], [25622500, 32], [64060000, 35], [null, 37]] } },
+      "states": { "KS": { "name": "Kansas", "single": { "std": 360500, "exemption": 916000, "brackets": [[2300000, 5.2], [null, 5.58]] } } },
+      "sources": ["IRS IR-2025-103 / Rev. Proc. 2025-32 (tax year 2026)", "Kansas Department of Revenue: 5.20% / 5.58%, $3,605 standard deduction, $9,160 exemption"]
+    },
+    "2027": {
+      "federal": { "single": { "std": 1660000, "brackets": [[1280000, 10], [5202500, 12], [10912500, 22], [20832500, 24], [26455000, 32], [66137500, 35], [null, 37]] } },
+      "states": { "KS": { "name": "Kansas", "single": { "std": 360500, "exemption": 916000, "brackets": [[2300000, 5.2], [null, 5.58]] } } },
+      "sources": ["IRS IR-2026-133 / Rev. Proc. 2026-35 (tax year 2027)", "Kansas: 2026 amounts carried forward until the state publishes 2027 changes"]
+    }
+  }
+}
