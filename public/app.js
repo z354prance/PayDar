@@ -393,7 +393,7 @@ function renderMore() {
     return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
   const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
-  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
+  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['tax', 'Taxes', (S.tax?.stubs?.length ? `${S.tax.stubs.length} stub${S.tax.stubs.length > 1 ? 's' : ''} · ` : '') + 'Estimate your refund from your pay stubs'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file'], ['restore', 'Restore from backup', 'Load a backup file; replaces your budget']];
   $('me').innerHTML = ME ? [['password', 'Change password', `Signed in as ${esc(ME.name)}`], ...(ME.admin ? [['people', 'People', 'Add people; each gets their own budget']] : []), ['signout', 'Sign out', 'Also clears this device’s offline copy']]
     .map(([k, t, sub]) => `<button class="row" data-sheet="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('') : '<div class="empty">Offline</div>';
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
@@ -691,6 +691,28 @@ const SHEETS = {
   },
   import() { openImport(); },
   balances() { balancesSheet(); },
+  restore() {
+    openSheet(`<h3>Restore from backup</h3>
+      <p class="muted" style="margin:-6px 0 14px">Pick a PayDar backup (.json). You'll see what's in it before anything changes. Restoring replaces everything in your budget, so download a backup of the current one first if you might want it.</p>
+      <label class="go" style="display:grid;place-items:center;cursor:pointer">Choose backup file<input type="file" id="rsFile" accept=".json,application/json" hidden></label>
+      <p class="muted late" id="rsErr" style="margin-top:10px"></p>`);
+    $('rsFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      let d;
+      try { d = JSON.parse(await f.text()); if (!d || !Array.isArray(d.tx) || !Array.isArray(d.bills)) throw 0; }
+      catch { $('rsErr').textContent = 'That isn’t a PayDar backup.'; return; }
+      const dates = d.tx.map(x => x.date).filter(Boolean).sort();
+      openSheet(`<h3>Replace your budget?</h3>
+        <p style="margin:-4px 0 12px">This backup has <b>${d.tx.length} transactions</b>, <b>${d.bills.length} bills and paychecks</b> and <b>${(d.accounts || []).length} accounts</b>${dates.length ? `, from ${esc(short(dates[0]))} to ${esc(short(dates[dates.length - 1]))}` : ''}.</p>
+        <p class="muted" style="margin:0 0 14px">Everything currently in your budget will be replaced.</p>
+        <button class="go" id="rsGo">Replace with this backup</button>`);
+      $('rsGo').onclick = () => {
+        const data = JSON.parse(JSON.stringify(d)); delete data.rev;
+        closeSheet();
+        act(s => { for (const k of Object.keys(s)) if (k !== 'rev') delete s[k]; Object.assign(s, data); migrate(s); }, 'Backup restored');
+      };
+    };
+  },
   cushion() { cushionSheet(); },
   taxadj() { taxAdjSheet(); },
   taxstate() {
@@ -1350,6 +1372,7 @@ document.addEventListener('click', e => {
   else if (d.acct) SHEETS.account(d.acct);
   else if (d.tool === 'backup') location.href = 'api/export';
   else if (d.tool === 'debt' || d.tool === 'tax') tab(d.tool);
+  else if (d.tool === 'restore') SHEETS.restore();
   else if (d.tool) SHEETS[d.tool]();
   else if (d.bill) SHEETS.billActions(d.bill);
 });
