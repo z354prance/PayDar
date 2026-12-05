@@ -57,6 +57,12 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px}
 .pill>span:first-child{flex:1;min-width:0}.pill b{display:block}.pill .link{flex:none;min-height:0;padding:0}
 .late{color:var(--red)}
 .desk-only{display:none}
+.steps{margin:0 0 12px 20px;font-size:15px;line-height:1.5}.steps li{margin-bottom:4px}
+.bkrow{align-items:flex-start}.bkrow input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--ink);flex:none}
+.catsel{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:4px 8px;min-height:34px}
+.ask{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px 16px;margin:4px 0 10px}
+.ask b{display:block;font-size:15px}.ask .muted{display:block;font-size:13px}.ask-b{display:flex;flex:none}
+.ask button{min-height:44px;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px}
 
 /* lists */
 .list{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
@@ -230,6 +236,8 @@ nav .desk{display:none}
   <section class="view" id="v-home">
     <header class="top"><span class="hello"><img src="icon-192.png" alt=""><span id="todayLbl"></span></span><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
     <div class="col-a">
+      <div id="ask"></div>
+      <div id="bankHome"></div>
       <button class="safe" data-tab="bills">
         <span class="muted">Safe to spend</span>
         <span class="big money" id="safe">$0.00</span>
@@ -265,6 +273,7 @@ nav .desk{display:none}
   <section class="view" id="v-history" hidden>
     <header class="top"><h1>Activity</h1></header>
     <div class="seg" style="margin:8px 0 12px"><button data-hv="list" aria-pressed="true">Transactions</button><button data-hv="rep" aria-pressed="false">Reports</button></div>
+    <div id="bankAct"></div>
     <input class="field" id="q" placeholder="Search" aria-label="Search" type="search">
     <div id="hist"></div>
   </section>

@@ -137,6 +137,18 @@ function currentRules() {
   const a = readJSON(path.join(PUBLIC, 'tax-rules.json'), null), b = readJSON(RULES_FILE, null);
   return b && (!a || String(b.version) > String(a.version)) ? b : a || {};
 }
+// SimpleFIN links must be https (plain http only for local testing with BANK_ALLOW_HTTP=1)
+function okBankUrl(u) { try { const x = new URL(u); return x.protocol === 'https:' || (process.env.BANK_ALLOW_HTTP === '1' && x.protocol === 'http:'); } catch { return false; } }
+async function bankGet(access, params) {
+  const u = new URL(access.replace(/\/$/, '') + '/accounts');
+  const auth = 'Basic ' + Buffer.from(decodeURIComponent(u.username) + ':' + decodeURIComponent(u.password)).toString('base64');
+  u.username = ''; u.password = '';
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u, { headers: { Authorization: auth }, signal: AbortSignal.timeout(30000) });
+  if (r.status === 403) throw new Error('SimpleFIN says this connection is no longer allowed. Reconnect it in Settings.');
+  if (!r.ok) throw new Error('SimpleFIN answered ' + r.status);
+  return r.json();
+}
 async function fetchRules() {
   const r = await fetch(RULES_URL, { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -278,6 +290,45 @@ async function api(req, res, url) {
   if (p === '/api/export') {
     return send(res, 200, JSON.stringify(loadState(me.id), null, 2), 'application/json',
       { 'Content-Disposition': `attachment; filename="paydar-${new Date().toISOString().slice(0, 10)}.json"` });
+  }
+
+  /* bank feed (SimpleFIN Bridge, read-only). The access link is a secret: it stays in this
+     user's folder on the server and is never sent to the browser. */
+  if (p.startsWith('/api/bank')) {
+    const f = path.join(userDir(me.id), 'bank.json'), bank = readJSON(f, null);
+    if (p === '/api/bank' && m === 'GET') return send(res, 200, { connected: !!bank, since: bank?.since || null, lastSync: bank?.lastSync || null });
+    if (p === '/api/bank' && m === 'DELETE') { try { fs.unlinkSync(f); } catch {} return send(res, 200, { ok: true }); }
+    if (p === '/api/bank/connect' && m === 'POST') {
+      const b = await readBody(req, 1e4);
+      let claim;
+      try { claim = Buffer.from(String(b.token || '').trim(), 'base64').toString('utf8').trim(); new URL(claim); } catch { return send(res, 400, { error: 'That doesn’t look like a SimpleFIN setup token.' }); }
+      if (!okBankUrl(claim)) return send(res, 400, { error: 'That doesn’t look like a SimpleFIN setup token.' });
+      try {
+        const r = await fetch(claim, { method: 'POST', headers: { 'Content-Length': '0' }, signal: AbortSignal.timeout(20000) });
+        const access = (await r.text()).trim();
+        if (!r.ok || !okBankUrl(access)) return send(res, 400, { error: r.status === 403 ? 'That setup token was already used. Make a new one in SimpleFIN Bridge.' : 'SimpleFIN didn’t accept that token.' });
+        writeJSON(f, { access, since: new Date().toISOString() }); fs.chmodSync(f, 0o600);
+        return send(res, 200, { ok: true });
+      } catch (e) { return send(res, 502, { error: 'Couldn’t reach SimpleFIN: ' + e.message }); }
+    }
+    if (p === '/api/bank/accounts' && m === 'GET') {
+      if (!bank) return send(res, 400, { error: 'Not connected' });
+      const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
+      try {
+        const d = await bankGet(bank.access, { 'start-date': Math.floor(Date.now() / 1000) - days * 86400, version: '2' });
+        bank.lastSync = new Date().toISOString(); writeJSON(f, bank);
+        // only what the app needs; amounts in cents, dates as YYYY-MM-DD (local)
+        const day = t => { const x = new Date(t * 1000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+        const cents = v => Math.round(parseFloat(v) * 100);
+        const orgs = Object.fromEntries((d.connections || []).map(c => [c.conn_id, c.name]));
+        return send(res, 200, {
+          errors: (d.errlist || []).map(e => e.msg).concat(d.errors || []).slice(0, 5),
+          accounts: (d.accounts || []).map(a => ({ id: String(a.id), name: String(a.name || ''), org: a.org?.name || orgs[a.conn_id] || '',
+            balance: cents(a.balance), balanceDate: a['balance-date'] ? day(a['balance-date']) : null,
+            tx: (a.transactions || []).filter(t => !t.pending && t.posted).map(t => ({ id: String(t.id), date: day(t.transacted_at || t.posted), amt: cents(t.amount), desc: String(t.payee || t.description || '').trim() })) }))
+        });
+      } catch (e) { return send(res, 502, { error: e.message }); }
+    }
   }
 
   /* tax rules (shared): the newer of the copy shipped with the app and one fetched with "Update tax rules" */

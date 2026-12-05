@@ -86,6 +86,18 @@ To use it away from home, put it behind something that gives you HTTPS. The home
 - **Caddy** or **Nginx Proxy Manager** with your own domain.
 - **Cloudflare Tunnel**.
 
+## Bank feed (optional)
+
+PayDar can read your transactions through [SimpleFIN Bridge](https://bridge.simplefin.org), a read-only service (about $15 a year). Nothing can move money, and PayDar never sees your bank password.
+
+1. Sign up at SimpleFIN Bridge and connect your bank.
+2. Under Apps, make a new connection and copy the **setup token**.
+3. In PayDar, go to **Settings → Bank feed**, paste it, and pick which PayDar account each bank account is.
+
+PayDar checks the bank when you open it (at most every 4 hours). New transactions wait under "New from your bank" for you to review. Ones you already typed in are matched instead of added twice, bill payments mark the bill paid, and payments between your own accounts (like a card payment) become one transfer.
+
+The secret SimpleFIN link is kept only on your server, in `users/<id>/bank.json`. The server needs outbound internet access to reach SimpleFIN.
+
 ## Backups
 
 - *More → Download backup* saves everything as JSON.
