@@ -301,8 +301,9 @@ function render() {
   const T = totals();
   $('todayLbl').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
   $('bal').textContent = fmt(T.bal); $('balLbl').textContent = primary().name;
-  $('bAmt').textContent = `${fmt(T.bucket)} in round-ups`;
-  $('bCount').textContent = `from ${S.bucket.length} purchase${S.bucket.length === 1 ? '' : 's'}`;
+  // always shown: empty, it explains itself; with money in it, Save or Return
+  $('bAmt').textContent = S.bucket.length ? `${fmt(T.bucket)} in round-ups` : 'Round-ups: $0.00';
+  $('bCount').textContent = S.bucket.length ? `from ${S.bucket.length} purchase${S.bucket.length === 1 ? '' : 's'}` : 'Each purchase rounds up to the next dollar and collects here';
   $('ru').classList.toggle('none', !S.bucket.length);
 
   const tl = timeline(30), P = periods();
