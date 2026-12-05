@@ -6,6 +6,9 @@ const catColor = n => (S.cats || DEFAULT_CATS).find(c => c.name === n)?.color ||
 const spendCats = () => (S.cats || DEFAULT_CATS).filter(c => c.name !== 'Bills').map(c => c.name);
 const ACCT_TYPES = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit: 'Credit card', loan: 'Loan' };
 const isDebt = a => a && (a.type === 'credit' || a.type === 'loan');
+// spending can come out of checking, cash or a credit card; money can only go into checking, savings or cash
+const canPayWith = a => !a.archived && (a.type === 'checking' || a.type === 'cash' || a.type === 'credit');
+const canReceive = a => !a.archived && (a.type === 'checking' || a.type === 'savings' || a.type === 'cash');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -439,8 +442,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet()
 const SHEETS = {
   add(mode = 'exp') {
     let cat = spendCats()[0] || 'Other', picked = null, acct = primary().id;
-    const payFrom = S.accounts.filter(a => !a.archived && a.type !== 'savings' && a.type !== 'loan');
+    let payFrom = [];
+    const listFor = m => S.accounts.filter(m === 'exp' ? canPayWith : canReceive);
     const draw = () => {
+      payFrom = listFor(mode);
+      if (!payFrom.some(a => a.id === acct)) acct = primary().id;
       openSheet(`<div class="seg"><button data-m="exp" aria-pressed="${mode === 'exp'}">Spent</button><button data-m="inc" aria-pressed="${mode === 'inc'}">Got money</button></div>
         <input class="field" id="aNote" placeholder="${mode === 'exp' ? 'Where / what? e.g. Starbucks' : 'From? e.g. Paycheck'}" autocomplete="off" autocapitalize="words" enterkeyhint="next">
         <div class="sugs" id="aSug"></div>
@@ -568,7 +574,7 @@ const SHEETS = {
   tx(id) {
     const x = S.tx.find(z => z.id === id); if (!x) return;
     const ru = S.bucket.find(b => b.tx === id), isX = x.type === 'xfer' || x.type === 'save' || x.type === 'wd';
-    const accts = S.accounts.filter(a => !a.archived);
+    const accts = S.accounts.filter(x.type === 'inc' ? canReceive : canPayWith);
     let cat = x.cat, acct = x.acct || primary().id;
     const opt = (list, cur, key) => list.map(v => `<button data-${key}="${esc(v.id ?? v)}" aria-pressed="${(v.id ?? v) === cur}">${esc(v.name ?? v)}</button>`).join('');
     openSheet(`<h3>Edit ${x.type === 'inc' ? 'income' : isX ? 'transfer' : 'expense'}</h3>
