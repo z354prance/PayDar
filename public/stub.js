@@ -37,7 +37,7 @@ export function parseStub(lines) {
     state: pair(lines, /([A-Z][a-z]+) State W\/?H|State Income Tax/),
     ss: pair(lines, /Social Security|OASDI/i), med: pair(lines, /Medicare/i),
     k401: pair(lines, /^\s*401\(?k\)?(?!.*Match)(?!.*Repay)(?!.*Loan)/i),
-    medical: pair(lines, /Medical(?!.*FSA)|Dental|Vision/i), fsa: pair(lines, /FSA|HSA|Flexible Spending/i),
+    medical: pair(lines, /^(?!.*(FSA|HSA|Flexible))(?=.*(Medical|Dental|Vision))/i), fsa: pair(lines, /FSA|HSA|Flexible Spending/i),
     ltd: pair(lines, /Long Term Disability/i), std: pair(lines, /Short Term Disability/i),
   };
   const st = lines.map(l => /([A-Z][a-z]+) State W\/?H/.exec(l)).find(Boolean);

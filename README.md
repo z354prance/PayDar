@@ -79,7 +79,7 @@ public/sw.js        offline support
 Upload a pay stub PDF under **More › Taxes**. It's read on your device; only the numbers are saved
 (gross pay, taxes withheld, 401(k) and pre-tax deductions, current and year to date), never the file,
 your name or your address. PayDar projects the rest of the year from your pay schedule and estimates
-your federal and state refund or amount owed. It's tuned for Paycom stubs; other stubs that use the
+your federal and state refund or amount owed. It counts the Saver's Credit (2026) from your 401(k) contributions, and from 2027 shows the Saver's Match that replaces it (deposited into your retirement account rather than refunded). It's tuned for Paycom stubs; other stubs that use the
 same labels usually work.
 
 Pick your state under **Taxes › State** (it defaults to the state on your pay stub). The rules cover federal (single) and all 50 states plus DC. Local income taxes (city, county, school district) aren't included; states where that matters, or where a state rule is only approximated, say so on the Taxes page.
