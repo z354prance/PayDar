@@ -213,7 +213,7 @@ function runAutopay() {
   }, 'Autopay bills recorded');
 }
 /* ---------- learning: suggest past purchases as you type ---------- */
-// Groups your past entries by name; remembers how often, the usual category and the usual amount.
+// Groups your past entries by name; remembers how often, the usual category and the usual account.
 function learned(mode) {
   const type = mode === 'inc' ? 'inc' : 'exp', map = new Map();
   for (const x of S.tx) {
@@ -221,15 +221,16 @@ function learned(mode) {
     const k = x.note.trim().toLowerCase();
     if (!k || (type === 'exp' && k === (x.cat || '').toLowerCase())) continue;   // skip unnamed entries
     let m = map.get(k);
-    if (!m) map.set(k, m = { name: x.note.trim(), n: 0, last: '', cats: {}, amts: {} });
-    m.n++; m.cats[x.cat] = (m.cats[x.cat] || 0) + 1; m.amts[x.amt] = (m.amts[x.amt] || 0) + 1;
-    if (x.date >= m.last) { m.last = x.date; m.lastAmt = x.amt; m.lastCat = x.cat; m.name = x.note.trim(); }
+    if (!m) map.set(k, m = { name: x.note.trim(), n: 0, last: '', cats: {}, accts: {} });
+    m.n++; m.cats[x.cat] = (m.cats[x.cat] || 0) + 1;
+    const ac = x.acct || primary().id; m.accts[ac] = (m.accts[ac] || 0) + 1;
+    if (x.date >= m.last) { m.last = x.date; m.lastCat = x.cat; m.name = x.note.trim(); }
   }
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
   return [...map.values()].map(m => {
-    const [amt, times] = top(m.amts), [cat] = top(m.cats);
+    const [cat] = top(m.cats);
     // usual amount if it repeats, otherwise the most recent one
-    return { name: m.name, n: m.n, last: m.last, cat: m.cats[m.lastCat] >= m.cats[cat] ? m.lastCat : cat, amt: times > 1 ? +amt : m.lastAmt,
+    return { name: m.name, n: m.n, last: m.last, acct: top(m.accts)[0], cat: m.cats[m.lastCat] >= m.cats[cat] ? m.lastCat : cat,
       score: m.n * 2 + Math.max(0, 30 - Math.abs(daysFrom(m.last))) / 10 };
   });
 }
@@ -458,18 +459,18 @@ const SHEETS = {
       const setCat = c => { if (mode !== 'exp' || !spendCats().includes(c)) return; cat = c; $('sheetBody').querySelectorAll('[data-c]').forEach(z => z.setAttribute('aria-pressed', z.dataset.c === c)); };
       const pick = m => {
         picked = m; $('aNote').value = m.name; setCat(m.cat);
-        $('aAmt').value = (m.amt / 100).toFixed(2); hint(); showSug();
-        $('aAmt').focus(); $('aAmt').select();
+        if (m.acct && payFrom.some(a => a.id === m.acct)) { acct = m.acct; $('sheetBody').querySelectorAll('[data-a]').forEach(z => z.setAttribute('aria-pressed', z.dataset.a === acct)); }
+        showSug(); $('aAmt').focus();
       };
       const showSug = () => {
         const q = $('aNote').value.trim(), list = suggest(mode, q);
         const exact = list.find(m => m.name.toLowerCase() === q.toLowerCase());
         if (exact && picked !== exact) setCat(exact.cat);          // typed a known name: pick its usual category
-        $('aSug').innerHTML = (q && exact && list.length === 1) ? '' : list.map((m, i) => `<button class="sg" data-i="${i}"><b>${esc(m.name)}</b><span class="muted">${mode === 'exp' ? esc(m.cat) + ' · ' : ''}<span class="money">${fmt(m.amt)}</span>${m.n > 1 ? ' · ' + m.n + '×' : ''}</span></button>`).join('');
+        $('aSug').innerHTML = (q && exact && list.length === 1) ? '' : list.map((m, i) => `<button class="sg" data-i="${i}"><b>${esc(m.name)}</b><span class="muted">${[mode === 'exp' ? m.cat : '', S.accounts.find(a => a.id === m.acct)?.name || ''].filter(Boolean).map(esc).join(' · ')}</span></button>`).join('');
         $('aSug').querySelectorAll('[data-i]').forEach(b => b.onclick = () => pick(list[+b.dataset.i]));
       };
       $('aNote').oninput = () => { picked = null; showSug(); };
-      $('aNote').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const l = suggest(mode, $('aNote').value.trim()); if ($('aNote').value.trim() && l[0] && !$('aAmt').value) pick(l[0]); else $('aAmt').focus(); } };
+      $('aNote').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const l = suggest(mode, $('aNote').value.trim()); if ($('aNote').value.trim() && l[0] && !picked) pick(l[0]); else $('aAmt').focus(); } };
       $('aAmt').oninput = hint;
       $('aAmt').onkeydown = e => { if (e.key === 'Enter' && !$('aGo').disabled) $('aGo').click(); };
       showSug();
