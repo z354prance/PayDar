@@ -649,7 +649,7 @@ const SHEETS = {
   categories() {
     const draw = () => {
       openSheet(`<h3>Categories</h3>
-        <div class="list" style="margin-bottom:12px">${S.cats.map((c, i) => `<button class="row" data-cat="${i}"><span class="ic" style="background:${esc(c.color)}">${esc(c.name[0] || '?')}</span><span class="mid"><b>${esc(c.name)}</b><span class="muted">${S.tx.filter(x => x.cat === c.name).length} transactions</span></span><span class="muted">Edit</span></button>`).join('')}</div>
+        <div class="list" style="margin-bottom:12px">${S.cats.map((c, i) => `<button class="row" data-cat="${i}"><span class="ic" style="background:${esc(c.color)}">${esc(c.name[0] || '?')}</span><span class="mid"><b>${esc(c.name)}</b><span class="muted">${(n => `${n} transaction${n === 1 ? '' : 's'}`)(S.tx.filter(x => x.cat === c.name).length)}</span></span><span class="muted">Edit</span></button>`).join('')}</div>
         <button class="go" id="cAdd">+ New category</button>`);
       $('cAdd').onclick = () => editCat(-1);
       $('sheetBody').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => editCat(+b.dataset.cat));
