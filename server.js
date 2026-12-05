@@ -132,6 +132,34 @@ function saveState(uid, st) {
 }
 const valid = s => s && typeof s === 'object' && Array.isArray(s.tx) && Array.isArray(s.bucket) && Array.isArray(s.bills);
 
+/* ---------- tax rules: shipped copy, plus newer ones fetched from the repo ---------- */
+function currentRules() {
+  const a = readJSON(path.join(PUBLIC, 'tax-rules.json'), null), b = readJSON(RULES_FILE, null);
+  return b && (!a || String(b.version) > String(a.version)) ? b : a || {};
+}
+async function fetchRules() {
+  const r = await fetch(RULES_URL, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (!j || typeof j !== 'object' || !j.years || !j.version) throw new Error('not a rules file');
+  if (String(j.version) > String(currentRules().version || '')) writeJSON(RULES_FILE, j);
+  return j;
+}
+// Each December, look for next year's rules (still missing in January? keep looking). Once a day
+// until they arrive, then nothing until next December. RULES_AUTO=0 turns this off.
+async function yearlyRulesCheck() {
+  if (process.env.RULES_AUTO === '0') return;
+  const now = new Date(), m = now.getMonth(), y = now.getFullYear();
+  const want = m === 11 ? y + 1 : m === 0 ? y : null;
+  if (!want || currentRules().years?.[want]) return;
+  try {
+    const j = await fetchRules();
+    console.log(j.years?.[want] ? `Tax rules for ${want} downloaded (version ${j.version}).` : `Tax rules for ${want} aren't in the repo yet; will check again tomorrow.`);
+  } catch (e) { console.log(`Couldn't check for ${want} tax rules: ${e.message}`); }
+}
+setTimeout(yearlyRulesCheck, 5000).unref();
+setInterval(yearlyRulesCheck, 864e5).unref();
+
 /* ---------- HTTP ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
@@ -253,18 +281,12 @@ async function api(req, res, url) {
   }
 
   /* tax rules (shared): the newer of the copy shipped with the app and one fetched with "Update tax rules" */
-  if (p === '/api/tax-rules' && m === 'GET') {
-    const a = readJSON(path.join(PUBLIC, 'tax-rules.json'), null), b = readJSON(RULES_FILE, null);
-    return send(res, 200, b && (!a || String(b.version) > String(a.version)) ? b : a || {});
-  }
+  if (p === '/api/tax-rules' && m === 'GET') return send(res, 200, currentRules());
   if (p === '/api/tax-rules/update' && m === 'POST') {
     try {
-      const r = await fetch(RULES_URL, { signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      if (!j || typeof j !== 'object' || !j.years || !j.version) throw new Error('not a rules file');
-      writeJSON(RULES_FILE, j);
-      return send(res, 200, { ok: true, version: j.version, years: Object.keys(j.years) });
+      await fetchRules();
+      const c = currentRules();
+      return send(res, 200, { ok: true, version: c.version, years: Object.keys(c.years || {}) });
     } catch (e) { return send(res, 502, { error: 'Could not get rules: ' + e.message }); }
   }
   return send(res, 404, { error: 'not found' });

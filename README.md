@@ -82,12 +82,12 @@ your name or your address. PayDar projects the rest of the year from your pay sc
 your federal and state refund or amount owed. It's tuned for Paycom stubs; other stubs that use the
 same labels usually work.
 
-Pick your state under **Taxes › State** (it defaults to the state on your pay stub). The rules cover federal (single), Kansas, and the states with no income tax on wages (AK, FL, NH, NV, SD, TN, TX, WA, WY); any other state shows a federal-only estimate until it's added.
+Pick your state under **Taxes › State** (it defaults to the state on your pay stub). The rules cover federal (single) and all 50 states plus DC. Local income taxes (city, county, school district) aren't included; states where that matters, or where a state rule is only approximated, say so on the Taxes page.
 
 The brackets, standard deductions and state rates live in `public/tax-rules.json`, one entry per year. A state entry is either `{"name": "Texas", "none": true}` or `{"name": ..., "single": {"std", "exemption", "brackets"}}` (amounts in cents).
-Each fall, when the IRS and your state publish the next year's numbers, add that year to the file and
-push it. **Update tax rules** in the app downloads the latest file from this repo (set `RULES_URL` to
-use another location), so every copy picks it up without reinstalling.
+Each December your server checks this repo for next year's rules (and keeps checking through January until
+they're there), then stops for the year. **Update tax rules** in the app does the same check on demand.
+Set `RULES_URL` to use another location, or `RULES_AUTO=0` to turn the yearly check off.
 
 ## Debt payoff
 

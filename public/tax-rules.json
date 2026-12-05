@@ -1,6 +1,6 @@
 {
- "version": "2026-12-05",
- "note": "Amounts in cents. brackets: [top of bracket, rate %], null = no top. Update each fall when the IRS and states publish next year's numbers. A state with \"none\": true has no income tax on wages.",
+ "version": "2026-12-05b",
+ "note": "Amounts in cents. brackets: [top of bracket, rate %], null = no top. std: cents, or \"federal\" to use that year's federal standard deduction. exemption: subtracted from income; credit: subtracted from tax. exPhase / creditPhase: {start, rate} shrink the exemption or credit by rate x income above start. none: true = no income tax on wages. Local income taxes are not included. Update each fall.",
  "years": {
   "2026": {
    "federal": {
@@ -91,11 +91,1069 @@
     "WY": {
      "name": "Wyoming",
      "none": true
+    },
+    "AL": {
+     "name": "Alabama",
+     "single": {
+      "std": 300000,
+      "exemption": 150000,
+      "brackets": [
+       [
+        50000,
+        2
+       ],
+       [
+        300000,
+        4
+       ],
+       [
+        null,
+        5
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "Alabama's standard deduction shrinks as income rises, and federal income tax paid is deductible; neither is modeled, so this runs high.",
+      "Cities or counties here can add their own income tax, which isn't included."
+     ]
+    },
+    "AZ": {
+     "name": "Arizona",
+     "single": {
+      "std": 835000,
+      "brackets": [
+       [
+        null,
+        2.5
+       ]
+      ]
+     }
+    },
+    "AR": {
+     "name": "Arkansas",
+     "single": {
+      "std": 247000,
+      "credit": 2900,
+      "brackets": [
+       [
+        559900,
+        0
+       ],
+       [
+        1119900,
+        2
+       ],
+       [
+        1599900,
+        3
+       ],
+       [
+        2639900,
+        3.4
+       ],
+       [
+        null,
+        3.7
+       ]
+      ]
+     },
+     "notes": [
+      "Taxable income over $94,700 uses a different table (2% then 3.7%); this uses the main table."
+     ]
+    },
+    "CA": {
+     "name": "California",
+     "single": {
+      "std": 554000,
+      "credit": 15300,
+      "brackets": [
+       [
+        1107900,
+        1
+       ],
+       [
+        2626400,
+        2
+       ],
+       [
+        4145200,
+        4
+       ],
+       [
+        5754200,
+        6
+       ],
+       [
+        7272400,
+        8
+       ],
+       [
+        37147900,
+        9.3
+       ],
+       [
+        44577100,
+        10.3
+       ],
+       [
+        74295300,
+        11.3
+       ],
+       [
+        100000000,
+        12.3
+       ],
+       [
+        null,
+        13.3
+       ]
+      ]
+     },
+     "notes": [
+      "The top 13.3% includes the 1% mental health surcharge over $1 million."
+     ]
+    },
+    "CO": {
+     "name": "Colorado",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        null,
+        4.4
+       ]
+      ]
+     },
+     "notes": [
+      "Starts from federal taxable income."
+     ]
+    },
+    "CT": {
+     "name": "Connecticut",
+     "single": {
+      "std": 0,
+      "exemption": 1500000,
+      "exPhase": {
+       "start": 3000000,
+       "rate": 1
+      },
+      "brackets": [
+       [
+        1000000,
+        2
+       ],
+       [
+        5000000,
+        4.5
+       ],
+       [
+        10000000,
+        5.5
+       ],
+       [
+        20000000,
+        6
+       ],
+       [
+        25000000,
+        6.5
+       ],
+       [
+        50000000,
+        6.9
+       ],
+       [
+        null,
+        6.99
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "The $15,000 exemption shrinks by $1,000 for every $1,000 of income over $30,000. Connecticut's credit phase-outs and benefit recapture aren't modeled."
+     ]
+    },
+    "DE": {
+     "name": "Delaware",
+     "single": {
+      "std": 325000,
+      "credit": 11000,
+      "brackets": [
+       [
+        200000,
+        0
+       ],
+       [
+        500000,
+        2.2
+       ],
+       [
+        1000000,
+        3.9
+       ],
+       [
+        2000000,
+        4.8
+       ],
+       [
+        2500000,
+        5.2
+       ],
+       [
+        6000000,
+        5.55
+       ],
+       [
+        null,
+        6.6
+       ]
+      ]
+     },
+     "notes": [
+      "Wilmington residents also pay a 1.25% city wage tax, which isn't included."
+     ]
+    },
+    "DC": {
+     "name": "District of Columbia",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        1000000,
+        4
+       ],
+       [
+        4000000,
+        6
+       ],
+       [
+        6000000,
+        6.5
+       ],
+       [
+        25000000,
+        8.5
+       ],
+       [
+        50000000,
+        9.25
+       ],
+       [
+        100000000,
+        9.75
+       ],
+       [
+        null,
+        10.75
+       ]
+      ]
+     }
+    },
+    "GA": {
+     "name": "Georgia",
+     "single": {
+      "std": 1500000,
+      "brackets": [
+       [
+        null,
+        4.99
+       ]
+      ]
+     }
+    },
+    "HI": {
+     "name": "Hawaii",
+     "single": {
+      "std": 440000,
+      "exemption": 114400,
+      "brackets": [
+       [
+        960000,
+        1.4
+       ],
+       [
+        1440000,
+        3.2
+       ],
+       [
+        1920000,
+        5.5
+       ],
+       [
+        2400000,
+        6.4
+       ],
+       [
+        3600000,
+        6.8
+       ],
+       [
+        4800000,
+        7.2
+       ],
+       [
+        12500000,
+        7.6
+       ],
+       [
+        17500000,
+        7.9
+       ],
+       [
+        22500000,
+        8.25
+       ],
+       [
+        27500000,
+        9
+       ],
+       [
+        32500000,
+        10
+       ],
+       [
+        null,
+        11
+       ]
+      ]
+     }
+    },
+    "ID": {
+     "name": "Idaho",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        481100,
+        0
+       ],
+       [
+        null,
+        5.3
+       ]
+      ]
+     }
+    },
+    "IL": {
+     "name": "Illinois",
+     "single": {
+      "std": 0,
+      "exemption": 292500,
+      "brackets": [
+       [
+        null,
+        4.95
+       ]
+      ]
+     }
+    },
+    "IN": {
+     "name": "Indiana",
+     "single": {
+      "std": 0,
+      "exemption": 100000,
+      "brackets": [
+       [
+        null,
+        2.95
+       ]
+      ]
+     },
+     "notes": [
+      "Every Indiana county adds its own income tax (about 0.5% to 3%), which isn't included."
+     ]
+    },
+    "IA": {
+     "name": "Iowa",
+     "single": {
+      "std": "federal",
+      "credit": 4000,
+      "brackets": [
+       [
+        null,
+        3.8
+       ]
+      ]
+     },
+     "notes": [
+      "Starts from federal taxable income.",
+      "Cities or counties here can add their own income tax, which isn't included."
+     ]
+    },
+    "KY": {
+     "name": "Kentucky",
+     "single": {
+      "std": 336000,
+      "brackets": [
+       [
+        null,
+        3.5
+       ]
+      ]
+     },
+     "notes": [
+      "Most Kentucky cities and counties add an occupational tax, which isn't included."
+     ]
+    },
+    "LA": {
+     "name": "Louisiana",
+     "single": {
+      "std": 1287500,
+      "brackets": [
+       [
+        null,
+        3
+       ]
+      ]
+     }
+    },
+    "ME": {
+     "name": "Maine",
+     "single": {
+      "std": 835000,
+      "exemption": 530000,
+      "brackets": [
+       [
+        2739900,
+        5.8
+       ],
+       [
+        6484900,
+        6.75
+       ],
+       [
+        null,
+        7.15
+       ]
+      ]
+     }
+    },
+    "MD": {
+     "name": "Maryland",
+     "single": {
+      "std": 335000,
+      "exemption": 320000,
+      "brackets": [
+       [
+        100000,
+        2
+       ],
+       [
+        200000,
+        3
+       ],
+       [
+        300000,
+        4
+       ],
+       [
+        10000000,
+        4.75
+       ],
+       [
+        12500000,
+        5
+       ],
+       [
+        15000000,
+        5.25
+       ],
+       [
+        25000000,
+        5.5
+       ],
+       [
+        50000000,
+        5.75
+       ],
+       [
+        100000000,
+        6.25
+       ],
+       [
+        null,
+        6.5
+       ]
+      ]
+     },
+     "notes": [
+      "Every Maryland county adds its own income tax (about 2.25% to 3.3%), which isn't included."
+     ]
+    },
+    "MA": {
+     "name": "Massachusetts",
+     "single": {
+      "std": 0,
+      "exemption": 440000,
+      "brackets": [
+       [
+        108315000,
+        5
+       ],
+       [
+        null,
+        9
+       ]
+      ]
+     }
+    },
+    "MI": {
+     "name": "Michigan",
+     "single": {
+      "std": 0,
+      "exemption": 590000,
+      "brackets": [
+       [
+        null,
+        4.25
+       ]
+      ]
+     },
+     "notes": [
+      "Detroit and about two dozen other cities add a city income tax, which isn't included."
+     ]
+    },
+    "MN": {
+     "name": "Minnesota",
+     "single": {
+      "std": 1530000,
+      "brackets": [
+       [
+        3331000,
+        5.35
+       ],
+       [
+        10943000,
+        6.8
+       ],
+       [
+        20315000,
+        7.85
+       ],
+       [
+        null,
+        9.85
+       ]
+      ]
+     }
+    },
+    "MS": {
+     "name": "Mississippi",
+     "single": {
+      "std": 230000,
+      "exemption": 600000,
+      "brackets": [
+       [
+        1000000,
+        0
+       ],
+       [
+        null,
+        4
+       ]
+      ]
+     }
+    },
+    "MO": {
+     "name": "Missouri",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        134800,
+        0
+       ],
+       [
+        269600,
+        2
+       ],
+       [
+        404400,
+        2.5
+       ],
+       [
+        539200,
+        3
+       ],
+       [
+        674000,
+        3.5
+       ],
+       [
+        808800,
+        4
+       ],
+       [
+        943600,
+        4.5
+       ],
+       [
+        null,
+        4.7
+       ]
+      ]
+     },
+     "notes": [
+      "Kansas City and St. Louis add a 1% earnings tax, which isn't included."
+     ]
+    },
+    "MT": {
+     "name": "Montana",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        4750000,
+        4.7
+       ],
+       [
+        null,
+        5.65
+       ]
+      ]
+     }
+    },
+    "NE": {
+     "name": "Nebraska",
+     "single": {
+      "std": 885000,
+      "credit": 17600,
+      "brackets": [
+       [
+        413000,
+        2.46
+       ],
+       [
+        2476000,
+        3.51
+       ],
+       [
+        null,
+        4.55
+       ]
+      ]
+     }
+    },
+    "NJ": {
+     "name": "New Jersey",
+     "single": {
+      "std": 0,
+      "exemption": 100000,
+      "brackets": [
+       [
+        2000000,
+        1.4
+       ],
+       [
+        3500000,
+        1.75
+       ],
+       [
+        4000000,
+        3.5
+       ],
+       [
+        7500000,
+        5.53
+       ],
+       [
+        50000000,
+        6.37
+       ],
+       [
+        100000000,
+        8.97
+       ],
+       [
+        null,
+        10.75
+       ]
+      ]
+     },
+     "notes": [
+      "Newark adds a payroll tax on employers only."
+     ]
+    },
+    "NM": {
+     "name": "New Mexico",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        550000,
+        1.5
+       ],
+       [
+        1650000,
+        3.2
+       ],
+       [
+        3350000,
+        4.3
+       ],
+       [
+        6650000,
+        4.7
+       ],
+       [
+        21000000,
+        4.9
+       ],
+       [
+        null,
+        5.9
+       ]
+      ]
+     }
+    },
+    "NY": {
+     "name": "New York",
+     "single": {
+      "std": 800000,
+      "brackets": [
+       [
+        850000,
+        3.9
+       ],
+       [
+        1170000,
+        4.4
+       ],
+       [
+        1390000,
+        5.15
+       ],
+       [
+        8065000,
+        5.4
+       ],
+       [
+        21540000,
+        5.9
+       ],
+       [
+        107755000,
+        6.85
+       ],
+       [
+        500000000,
+        9.65
+       ],
+       [
+        2500000000,
+        10.3
+       ],
+       [
+        null,
+        10.9
+       ]
+      ]
+     },
+     "notes": [
+      "New York City (about 3.1% to 3.9%) and Yonkers add their own income tax, which isn't included. High earners lose the benefit of the lower brackets; that isn't modeled."
+     ]
+    },
+    "NC": {
+     "name": "North Carolina",
+     "single": {
+      "std": 1275000,
+      "brackets": [
+       [
+        null,
+        3.99
+       ]
+      ]
+     }
+    },
+    "ND": {
+     "name": "North Dakota",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        4847500,
+        0
+       ],
+       [
+        24482500,
+        1.95
+       ],
+       [
+        null,
+        2.5
+       ]
+      ]
+     },
+     "notes": [
+      "Starts from federal taxable income."
+     ]
+    },
+    "OH": {
+     "name": "Ohio",
+     "single": {
+      "std": 0,
+      "exemption": 240000,
+      "brackets": [
+       [
+        2605000,
+        0
+       ],
+       [
+        null,
+        2.75
+       ]
+      ]
+     },
+     "notes": [
+      "Most Ohio cities and many school districts add their own income tax (often 1% to 2.5%), which isn't included."
+     ]
+    },
+    "OK": {
+     "name": "Oklahoma",
+     "single": {
+      "std": 635000,
+      "exemption": 100000,
+      "brackets": [
+       [
+        375000,
+        0
+       ],
+       [
+        490000,
+        2.5
+       ],
+       [
+        720000,
+        3.5
+       ],
+       [
+        null,
+        4.5
+       ]
+      ]
+     }
+    },
+    "OR": {
+     "name": "Oregon",
+     "single": {
+      "std": 291000,
+      "credit": 25600,
+      "brackets": [
+       [
+        455000,
+        4.75
+       ],
+       [
+        1140000,
+        6.75
+       ],
+       [
+        12500000,
+        8.75
+       ],
+       [
+        null,
+        9.9
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "Oregon lets you deduct part of your federal income tax, which isn't modeled, so this runs a little high. Portland-area and Lane County taxes aren't included."
+     ]
+    },
+    "PA": {
+     "name": "Pennsylvania",
+     "single": {
+      "std": 0,
+      "brackets": [
+       [
+        null,
+        3.07
+       ]
+      ]
+     },
+     "notes": [
+      "Almost every Pennsylvania municipality adds a local earned income tax (often 1% to 3.75%, Philadelphia's is higher), which isn't included."
+     ]
+    },
+    "RI": {
+     "name": "Rhode Island",
+     "single": {
+      "std": 1120000,
+      "exemption": 525000,
+      "brackets": [
+       [
+        8205000,
+        3.75
+       ],
+       [
+        18645000,
+        4.75
+       ],
+       [
+        null,
+        5.99
+       ]
+      ]
+     }
+    },
+    "SC": {
+     "name": "South Carolina",
+     "single": {
+      "std": 1500000,
+      "brackets": [
+       [
+        3000000,
+        1.99
+       ],
+       [
+        null,
+        5.21
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "The $15,000 South Carolina deduction phases down at higher incomes; that isn't modeled."
+     ]
+    },
+    "UT": {
+     "name": "Utah",
+     "single": {
+      "std": 0,
+      "credit": 96600,
+      "creditPhase": {
+       "start": 1862600,
+       "rate": 0.013
+      },
+      "brackets": [
+       [
+        null,
+        4.45
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "Utah's taxpayer credit is approximated: it starts near $966 and shrinks by 1.3 cents per dollar of income over about $18,600."
+     ]
+    },
+    "VT": {
+     "name": "Vermont",
+     "single": {
+      "std": 765000,
+      "exemption": 530000,
+      "brackets": [
+       [
+        4940000,
+        3.35
+       ],
+       [
+        11970000,
+        6.6
+       ],
+       [
+        24970000,
+        7.6
+       ],
+       [
+        null,
+        8.75
+       ]
+      ]
+     }
+    },
+    "VA": {
+     "name": "Virginia",
+     "single": {
+      "std": 875000,
+      "exemption": 93000,
+      "brackets": [
+       [
+        300000,
+        2
+       ],
+       [
+        500000,
+        3
+       ],
+       [
+        1700000,
+        5
+       ],
+       [
+        null,
+        5.75
+       ]
+      ]
+     }
+    },
+    "WV": {
+     "name": "West Virginia",
+     "single": {
+      "std": 0,
+      "exemption": 200000,
+      "brackets": [
+       [
+        1000000,
+        2.11
+       ],
+       [
+        2500000,
+        2.81
+       ],
+       [
+        4000000,
+        3.16
+       ],
+       [
+        6000000,
+        4.22
+       ],
+       [
+        null,
+        4.58
+       ]
+      ]
+     }
+    },
+    "WI": {
+     "name": "Wisconsin",
+     "single": {
+      "std": 1396000,
+      "exemption": 70000,
+      "brackets": [
+       [
+        1511000,
+        3.5
+       ],
+       [
+        5195000,
+        4.4
+       ],
+       [
+        33272000,
+        5.3
+       ],
+       [
+        null,
+        7.65
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "Wisconsin's standard deduction shrinks as income rises (gone above about $130,000); that isn't modeled."
+     ]
     }
    },
    "sources": [
     "IRS IR-2025-103 / Rev. Proc. 2025-32 (tax year 2026)",
-    "Kansas Department of Revenue: 5.20% / 5.58%, $3,605 standard deduction, $9,160 exemption"
+    "Kansas Department of Revenue",
+    "Tax Foundation, State Individual Income Tax Rates and Brackets, 2026 (single filers)",
+    "2026 laws passed after that table: Arkansas Act 1/2 (May 2026), Georgia HB 463 and HB 1199, South Carolina Act 110 (H.4216), Utah SB 60, West Virginia SB 392"
    ]
   },
   "2027": {
@@ -187,11 +1245,1141 @@
     "WY": {
      "name": "Wyoming",
      "none": true
+    },
+    "AL": {
+     "name": "Alabama",
+     "single": {
+      "std": 300000,
+      "exemption": 150000,
+      "brackets": [
+       [
+        50000,
+        2
+       ],
+       [
+        300000,
+        4
+       ],
+       [
+        null,
+        5
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Alabama's standard deduction shrinks as income rises, and federal income tax paid is deductible; neither is modeled, so this runs high.",
+      "Cities or counties here can add their own income tax, which isn't included."
+     ]
+    },
+    "AZ": {
+     "name": "Arizona",
+     "single": {
+      "std": 835000,
+      "brackets": [
+       [
+        null,
+        2.5
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "AR": {
+     "name": "Arkansas",
+     "single": {
+      "std": 247000,
+      "credit": 2900,
+      "brackets": [
+       [
+        559900,
+        0
+       ],
+       [
+        1119900,
+        2
+       ],
+       [
+        1599900,
+        3
+       ],
+       [
+        2639900,
+        3.4
+       ],
+       [
+        null,
+        3.7
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Taxable income over $94,700 uses a different table (2% then 3.7%); this uses the main table."
+     ]
+    },
+    "CA": {
+     "name": "California",
+     "single": {
+      "std": 554000,
+      "credit": 15300,
+      "brackets": [
+       [
+        1107900,
+        1
+       ],
+       [
+        2626400,
+        2
+       ],
+       [
+        4145200,
+        4
+       ],
+       [
+        5754200,
+        6
+       ],
+       [
+        7272400,
+        8
+       ],
+       [
+        37147900,
+        9.3
+       ],
+       [
+        44577100,
+        10.3
+       ],
+       [
+        74295300,
+        11.3
+       ],
+       [
+        100000000,
+        12.3
+       ],
+       [
+        null,
+        13.3
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "The top 13.3% includes the 1% mental health surcharge over $1 million."
+     ]
+    },
+    "CO": {
+     "name": "Colorado",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        null,
+        4.4
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Starts from federal taxable income."
+     ]
+    },
+    "CT": {
+     "name": "Connecticut",
+     "single": {
+      "std": 0,
+      "exemption": 1500000,
+      "exPhase": {
+       "start": 3000000,
+       "rate": 1
+      },
+      "brackets": [
+       [
+        1000000,
+        2
+       ],
+       [
+        5000000,
+        4.5
+       ],
+       [
+        10000000,
+        5.5
+       ],
+       [
+        20000000,
+        6
+       ],
+       [
+        25000000,
+        6.5
+       ],
+       [
+        50000000,
+        6.9
+       ],
+       [
+        null,
+        6.99
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "The $15,000 exemption shrinks by $1,000 for every $1,000 of income over $30,000. Connecticut's credit phase-outs and benefit recapture aren't modeled."
+     ]
+    },
+    "DE": {
+     "name": "Delaware",
+     "single": {
+      "std": 325000,
+      "credit": 11000,
+      "brackets": [
+       [
+        200000,
+        0
+       ],
+       [
+        500000,
+        2.2
+       ],
+       [
+        1000000,
+        3.9
+       ],
+       [
+        2000000,
+        4.8
+       ],
+       [
+        2500000,
+        5.2
+       ],
+       [
+        6000000,
+        5.55
+       ],
+       [
+        null,
+        6.6
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Wilmington residents also pay a 1.25% city wage tax, which isn't included."
+     ]
+    },
+    "DC": {
+     "name": "District of Columbia",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        1000000,
+        4
+       ],
+       [
+        4000000,
+        6
+       ],
+       [
+        6000000,
+        6.5
+       ],
+       [
+        25000000,
+        8.5
+       ],
+       [
+        50000000,
+        9.25
+       ],
+       [
+        100000000,
+        9.75
+       ],
+       [
+        null,
+        10.75
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "GA": {
+     "name": "Georgia",
+     "single": {
+      "std": 1500000,
+      "brackets": [
+       [
+        null,
+        4.865
+       ]
+      ]
+     }
+    },
+    "HI": {
+     "name": "Hawaii",
+     "single": {
+      "std": 440000,
+      "exemption": 114400,
+      "brackets": [
+       [
+        960000,
+        1.4
+       ],
+       [
+        1440000,
+        3.2
+       ],
+       [
+        1920000,
+        5.5
+       ],
+       [
+        2400000,
+        6.4
+       ],
+       [
+        3600000,
+        6.8
+       ],
+       [
+        4800000,
+        7.2
+       ],
+       [
+        12500000,
+        7.6
+       ],
+       [
+        17500000,
+        7.9
+       ],
+       [
+        22500000,
+        8.25
+       ],
+       [
+        27500000,
+        9
+       ],
+       [
+        32500000,
+        10
+       ],
+       [
+        null,
+        11
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "ID": {
+     "name": "Idaho",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        481100,
+        0
+       ],
+       [
+        null,
+        5.3
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "IL": {
+     "name": "Illinois",
+     "single": {
+      "std": 0,
+      "exemption": 292500,
+      "brackets": [
+       [
+        null,
+        4.95
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "IN": {
+     "name": "Indiana",
+     "single": {
+      "std": 0,
+      "exemption": 100000,
+      "brackets": [
+       [
+        null,
+        2.9
+       ]
+      ]
+     },
+     "notes": [
+      "Every Indiana county adds its own income tax (about 0.5% to 3%), which isn't included."
+     ]
+    },
+    "IA": {
+     "name": "Iowa",
+     "single": {
+      "std": "federal",
+      "credit": 4000,
+      "brackets": [
+       [
+        null,
+        3.8
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Starts from federal taxable income.",
+      "Cities or counties here can add their own income tax, which isn't included."
+     ]
+    },
+    "KY": {
+     "name": "Kentucky",
+     "single": {
+      "std": 336000,
+      "brackets": [
+       [
+        null,
+        3.5
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Most Kentucky cities and counties add an occupational tax, which isn't included."
+     ]
+    },
+    "LA": {
+     "name": "Louisiana",
+     "single": {
+      "std": 1287500,
+      "brackets": [
+       [
+        null,
+        3
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "ME": {
+     "name": "Maine",
+     "single": {
+      "std": 835000,
+      "exemption": 530000,
+      "brackets": [
+       [
+        2739900,
+        5.8
+       ],
+       [
+        6484900,
+        6.75
+       ],
+       [
+        null,
+        7.15
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "MD": {
+     "name": "Maryland",
+     "single": {
+      "std": 335000,
+      "exemption": 320000,
+      "brackets": [
+       [
+        100000,
+        2
+       ],
+       [
+        200000,
+        3
+       ],
+       [
+        300000,
+        4
+       ],
+       [
+        10000000,
+        4.75
+       ],
+       [
+        12500000,
+        5
+       ],
+       [
+        15000000,
+        5.25
+       ],
+       [
+        25000000,
+        5.5
+       ],
+       [
+        50000000,
+        5.75
+       ],
+       [
+        100000000,
+        6.25
+       ],
+       [
+        null,
+        6.5
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Every Maryland county adds its own income tax (about 2.25% to 3.3%), which isn't included."
+     ]
+    },
+    "MA": {
+     "name": "Massachusetts",
+     "single": {
+      "std": 0,
+      "exemption": 440000,
+      "brackets": [
+       [
+        108315000,
+        5
+       ],
+       [
+        null,
+        9
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "MI": {
+     "name": "Michigan",
+     "single": {
+      "std": 0,
+      "exemption": 590000,
+      "brackets": [
+       [
+        null,
+        4.25
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Detroit and about two dozen other cities add a city income tax, which isn't included."
+     ]
+    },
+    "MN": {
+     "name": "Minnesota",
+     "single": {
+      "std": 1530000,
+      "brackets": [
+       [
+        3331000,
+        5.35
+       ],
+       [
+        10943000,
+        6.8
+       ],
+       [
+        20315000,
+        7.85
+       ],
+       [
+        null,
+        9.85
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "MS": {
+     "name": "Mississippi",
+     "single": {
+      "std": 230000,
+      "exemption": 600000,
+      "brackets": [
+       [
+        1000000,
+        0
+       ],
+       [
+        null,
+        4
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "MO": {
+     "name": "Missouri",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        134800,
+        0
+       ],
+       [
+        269600,
+        2
+       ],
+       [
+        404400,
+        2.5
+       ],
+       [
+        539200,
+        3
+       ],
+       [
+        674000,
+        3.5
+       ],
+       [
+        808800,
+        4
+       ],
+       [
+        943600,
+        4.5
+       ],
+       [
+        null,
+        4.7
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Kansas City and St. Louis add a 1% earnings tax, which isn't included."
+     ]
+    },
+    "MT": {
+     "name": "Montana",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        4750000,
+        4.7
+       ],
+       [
+        null,
+        5.4
+       ]
+      ]
+     }
+    },
+    "NE": {
+     "name": "Nebraska",
+     "single": {
+      "std": 885000,
+      "credit": 17600,
+      "brackets": [
+       [
+        413000,
+        2.46
+       ],
+       [
+        2476000,
+        3.51
+       ],
+       [
+        null,
+        4.55
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "NJ": {
+     "name": "New Jersey",
+     "single": {
+      "std": 0,
+      "exemption": 100000,
+      "brackets": [
+       [
+        2000000,
+        1.4
+       ],
+       [
+        3500000,
+        1.75
+       ],
+       [
+        4000000,
+        3.5
+       ],
+       [
+        7500000,
+        5.53
+       ],
+       [
+        50000000,
+        6.37
+       ],
+       [
+        100000000,
+        8.97
+       ],
+       [
+        null,
+        10.75
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Newark adds a payroll tax on employers only."
+     ]
+    },
+    "NM": {
+     "name": "New Mexico",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        550000,
+        1.5
+       ],
+       [
+        1650000,
+        3.2
+       ],
+       [
+        3350000,
+        4.3
+       ],
+       [
+        6650000,
+        4.7
+       ],
+       [
+        21000000,
+        4.9
+       ],
+       [
+        null,
+        5.9
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "NY": {
+     "name": "New York",
+     "single": {
+      "std": 800000,
+      "brackets": [
+       [
+        850000,
+        3.9
+       ],
+       [
+        1170000,
+        4.4
+       ],
+       [
+        1390000,
+        5.15
+       ],
+       [
+        8065000,
+        5.4
+       ],
+       [
+        21540000,
+        5.9
+       ],
+       [
+        107755000,
+        6.85
+       ],
+       [
+        500000000,
+        9.65
+       ],
+       [
+        2500000000,
+        10.3
+       ],
+       [
+        null,
+        10.9
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "New York City (about 3.1% to 3.9%) and Yonkers add their own income tax, which isn't included. High earners lose the benefit of the lower brackets; that isn't modeled."
+     ]
+    },
+    "NC": {
+     "name": "North Carolina",
+     "single": {
+      "std": 1275000,
+      "brackets": [
+       [
+        null,
+        3.99
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "ND": {
+     "name": "North Dakota",
+     "single": {
+      "std": "federal",
+      "brackets": [
+       [
+        4847500,
+        0
+       ],
+       [
+        24482500,
+        1.95
+       ],
+       [
+        null,
+        2.5
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Starts from federal taxable income."
+     ]
+    },
+    "OH": {
+     "name": "Ohio",
+     "single": {
+      "std": 0,
+      "exemption": 240000,
+      "brackets": [
+       [
+        2605000,
+        0
+       ],
+       [
+        null,
+        2.75
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Most Ohio cities and many school districts add their own income tax (often 1% to 2.5%), which isn't included."
+     ]
+    },
+    "OK": {
+     "name": "Oklahoma",
+     "single": {
+      "std": 635000,
+      "exemption": 100000,
+      "brackets": [
+       [
+        375000,
+        0
+       ],
+       [
+        490000,
+        2.5
+       ],
+       [
+        720000,
+        3.5
+       ],
+       [
+        null,
+        4.5
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "OR": {
+     "name": "Oregon",
+     "single": {
+      "std": 291000,
+      "credit": 25600,
+      "brackets": [
+       [
+        455000,
+        4.75
+       ],
+       [
+        1140000,
+        6.75
+       ],
+       [
+        12500000,
+        8.75
+       ],
+       [
+        null,
+        9.9
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Oregon lets you deduct part of your federal income tax, which isn't modeled, so this runs a little high. Portland-area and Lane County taxes aren't included."
+     ]
+    },
+    "PA": {
+     "name": "Pennsylvania",
+     "single": {
+      "std": 0,
+      "brackets": [
+       [
+        null,
+        3.07
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Almost every Pennsylvania municipality adds a local earned income tax (often 1% to 3.75%, Philadelphia's is higher), which isn't included."
+     ]
+    },
+    "RI": {
+     "name": "Rhode Island",
+     "single": {
+      "std": 1120000,
+      "exemption": 525000,
+      "brackets": [
+       [
+        8205000,
+        3.75
+       ],
+       [
+        18645000,
+        4.75
+       ],
+       [
+        null,
+        5.99
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "SC": {
+     "name": "South Carolina",
+     "single": {
+      "std": 1500000,
+      "brackets": [
+       [
+        3000000,
+        1.99
+       ],
+       [
+        null,
+        5.21
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "The $15,000 South Carolina deduction phases down at higher incomes; that isn't modeled."
+     ]
+    },
+    "UT": {
+     "name": "Utah",
+     "single": {
+      "std": 0,
+      "credit": 96600,
+      "creditPhase": {
+       "start": 1862600,
+       "rate": 0.013
+      },
+      "brackets": [
+       [
+        null,
+        4.45
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Utah's taxpayer credit is approximated: it starts near $966 and shrinks by 1.3 cents per dollar of income over about $18,600."
+     ]
+    },
+    "VT": {
+     "name": "Vermont",
+     "single": {
+      "std": 765000,
+      "exemption": 530000,
+      "brackets": [
+       [
+        4940000,
+        3.35
+       ],
+       [
+        11970000,
+        6.6
+       ],
+       [
+        24970000,
+        7.6
+       ],
+       [
+        null,
+        8.75
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "VA": {
+     "name": "Virginia",
+     "single": {
+      "std": 875000,
+      "exemption": 93000,
+      "brackets": [
+       [
+        300000,
+        2
+       ],
+       [
+        500000,
+        3
+       ],
+       [
+        1700000,
+        5
+       ],
+       [
+        null,
+        5.75
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "WV": {
+     "name": "West Virginia",
+     "single": {
+      "std": 0,
+      "exemption": 200000,
+      "brackets": [
+       [
+        1000000,
+        2.11
+       ],
+       [
+        2500000,
+        2.81
+       ],
+       [
+        4000000,
+        3.16
+       ],
+       [
+        6000000,
+        4.22
+       ],
+       [
+        null,
+        4.58
+       ]
+      ]
+     },
+     "notes": [
+      "2027 figures not published yet; using 2026."
+     ]
+    },
+    "WI": {
+     "name": "Wisconsin",
+     "single": {
+      "std": 1396000,
+      "exemption": 70000,
+      "brackets": [
+       [
+        1511000,
+        3.5
+       ],
+       [
+        5195000,
+        4.4
+       ],
+       [
+        33272000,
+        5.3
+       ],
+       [
+        null,
+        7.65
+       ]
+      ]
+     },
+     "approx": true,
+     "notes": [
+      "2027 figures not published yet; using 2026.",
+      "Wisconsin's standard deduction shrinks as income rises (gone above about $130,000); that isn't modeled."
+     ]
     }
    },
    "sources": [
     "IRS IR-2026-133 / Rev. Proc. 2026-35 (tax year 2027)",
-    "Kansas: 2026 amounts carried forward until the state publishes 2027 changes"
+    "States: 2026 amounts carried forward, except 2027 changes already in law: Georgia 4.865% (HB 463), Indiana 2.9%, Montana top rate 5.4%; states using the federal standard deduction follow 2027's"
    ]
   }
  }
