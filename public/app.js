@@ -238,7 +238,7 @@ function txRow(x) {
   const { col, label, sign, where } = txView(x);
   const ru = S.bucket.find(b => b.tx === x.id);
   return `<button class="row" data-tx="${esc(x.id)}"><span class="ic" style="background:${col}">${esc(label)}</span>
-    <span class="mid"><b>${esc(x.note || x.cat)}</b><span class="muted">${esc(short(x.date))}${where ? ' · ' + esc(where) : ''}${ru ? ' · +' + fmt(ru.amt) + ' rounded' : ''}</span></span>
+    <span class="mid"><b>${esc(x.note || x.cat)}</b><span class="muted">${esc(short(x.date))}${where ? ' · ' + esc(where) : ''}${ru ? ' · +' + fmt(ru.amt) + ' rounded' : ''}${x.stub ? ' · stub' : ''}</span></span>
     <span class="amt money ${sign === '+' ? 'pos' : ''}">${sign}${fmt(x.amt)}</span></button>`;
 }
 const sorted = () => S.tx.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
@@ -534,6 +534,7 @@ const SHEETS = {
       <input class="field" id="pA" inputmode="decimal" value="${(x.amt / 100).toFixed(2)}">
       <div class="hint" id="pHint" style="text-align:left"></div>
       <button class="go" id="pGo">${inc ? 'Mark received' : 'Mark paid'}</button>
+      ${isPay(x) ? `<label class="go alt" style="display:grid;place-items:center;cursor:pointer">Mark received with pay stub (PDF)<input type="file" id="pStub" accept="application/pdf,.pdf" hidden></label><p class="muted" id="pStubMsg" style="margin:4px 0 0;font-size:13px">Uses the stub's net pay and adds it to your tax estimate</p>` : ''}
       <button class="go alt" id="pSkip">Skip this one</button>
       <button class="go alt" id="pEdit">Edit ${inc ? 'income' : 'bill'}</button>
       ${hist.length ? `<div class="hist"><div class="muted" style="border:0"><b>History</b></div>${hist.map(h => `<div><span>${esc(short(h.due))}</span><span class="money ${h.skipped ? 'muted' : ''}">${h.skipped ? 'Skipped' : fmt(h.amt)}</span></div>`).join('')}</div>` : ''}`);
@@ -542,6 +543,7 @@ const SHEETS = {
     const due = x.next;
     $('pGo').onclick = () => { const c = toC($('pA').value); if (!c) return; closeSheet(); const ids = { tx: uid(), b: uid() }; act(s => settle(s, id, due, c, ids), `${x.name} ${inc ? 'received' : 'paid'}`); };
     $('pSkip').onclick = () => { closeSheet(); act(s => skip(s, id, due), `Skipped ${short(due)}`); };
+    if ($('pStub')) $('pStub').onchange = e => readStub(e.target.files[0], { bill: id, due }, 'pStubMsg');
     $('pEdit').onclick = () => SHEETS.bill(id);
   },
   tx(id) {
@@ -557,10 +559,12 @@ const SHEETS = {
       ${x.type === 'exp' ? `<label class="l">Category</label><div class="opts">${opt(S.cats.map(c => c.name), cat, 'ec')}</div>` : ''}
       ${!isX && accts.length > 1 ? `<label class="l">Account</label><div class="opts">${opt(accts, acct, 'ea')}</div>` : ''}
       ${ru ? `<p class="muted" style="margin:0 0 12px">${fmt(ru.amt)} of this is in your round-up bucket</p>` : ''}
+      ${x.type === 'inc' ? `<label class="go alt" style="display:grid;place-items:center;cursor:pointer;margin-bottom:8px">${x.stub ? 'Replace pay stub' : 'Attach pay stub (PDF)'}<input type="file" id="eStub" accept="application/pdf,.pdf" hidden></label><p class="muted" id="eStubMsg" style="margin:0 0 10px;font-size:13px">${x.stub ? 'Stub attached: ' + esc(short(x.stub)) : 'For your tax estimate, and to set the exact net pay'}</p>` : ''}
       <button class="go" id="eGo">Save</button>
       <button class="go danger" id="tDel">Delete</button>`);
     const wire = (k, set) => $('sheetBody').querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => { set(b.dataset[k]); $('sheetBody').querySelectorAll(`[data-${k}]`).forEach(z => z.setAttribute('aria-pressed', z === b)); });
     wire('ec', v => cat = v); wire('ea', v => acct = v);
+    if ($('eStub')) $('eStub').onchange = e => readStub(e.target.files[0], { tx: id }, 'eStubMsg');
     $('eGo').onclick = () => {
       const amt = toC($('eA').value), d = $('eD').value, n = $('eN').value.trim();
       if (!amt) return $('eA').focus(); if (!/^\d{4}-\d\d-\d\d$/.test(d)) return $('eD').focus();
@@ -964,7 +968,7 @@ function renderTax() {
   const E = taxEstimate(yr);
   const res = (v, who) => v >= 0 ? `<span class="pos">${fmt(v)} back</span>` : `<span class="late">${fmt(-v)} owed</span>`;
   const upload = `<label class="go" style="display:grid;place-items:center;cursor:pointer;margin-top:12px">Upload a pay stub (PDF)<input type="file" id="stubFile" accept="application/pdf,.pdf" hidden></label>
-    <p class="muted" id="stubMsg" style="margin-top:8px">Read on this device. PayDar keeps only the numbers, not the file or your name and address.</p>`;
+    <p class="muted" id="stubMsg" style="margin-top:8px">Easiest: attach the stub when you mark a paycheck received in Bills. Stubs are read on this device; PayDar keeps only the numbers, not the file or your name and address.</p>`;
   const yrs = years.length > 1 ? `<div class="seg">${years.map(y => `<button data-ty="${y}" aria-pressed="${y === yr}">${y}</button>`).join('')}</div>` : '';
   const rulesNote = `<div class="list" style="margin-top:18px"><button class="row" id="rulesBtn"><span class="mid"><b>Tax rules</b><span class="muted">${RULES ? `Version ${esc(RULES.version)} · years ${Object.keys(RULES.years || {}).map(esc).join(', ')}` : 'Not loaded'}</span></span><span class="link">Update</span></button></div>
     <p class="muted" id="rulesMsg" style="margin-top:8px"></p>`;
@@ -1009,25 +1013,49 @@ function renderTax() {
     };
   }
 }
-async function readStub(file) {
+async function parseStubFile(file) {
+  const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+  const { readStubText, parseStub } = await import('./stub.js');
+  return parseStub(await readStubText(pdfjs, new Uint8Array(await file.arrayBuffer())));
+}
+// ctx: { bill, due } when marking a paycheck received, { tx } for one already recorded, {} from Taxes
+async function readStub(file, ctx = {}, msgEl = 'stubMsg') {
   if (!file) return;
-  $('stubMsg').textContent = 'Reading…';
-  try {
-    const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
-    const { readStubText, parseStub } = await import('./stub.js');
-    const st = parseStub(await readStubText(pdfjs, new Uint8Array(await file.arrayBuffer())));
-    const row = (a, v) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${a}</span><span class="money"><b>${fmt(v.cur)}</b> <span class="muted">· ${fmt(v.ytd)} YTD</span></span></div>`;
-    openSheet(`<h3>Stub from ${esc(short(st.payDate))}</h3>
-      <p class="muted" style="margin:-6px 0 10px">Check these against your stub. Only these numbers are saved.</p>
+  if ($(msgEl)) $(msgEl).textContent = 'Reading your stub…';
+  let st;
+  try { st = await parseStubFile(file); }
+  catch (err) { if ($(msgEl)) $(msgEl).textContent = (err.message || 'Could not read that PDF.') + ' Make sure it is the earnings statement PDF.'; return; }
+  const bill = ctx.bill && S.bills.find(x => x.id === ctx.bill), tx = ctx.tx && S.tx.find(x => x.id === ctx.tx);
+  // an imported paycheck isn't linked to its schedule; match it by name
+  const payBill = bill || (tx && (S.bills.find(x => x.id === tx.bill) || S.bills.find(x => isPay(x) && x.name.toLowerCase() === (tx.note || '').toLowerCase())));
+  const target = ctx.due || tx?.date, off = target ? Math.abs(Math.round((parse(st.payDate) - parse(target)) / 864e5)) : 0;
+  const opt = { record: !!bill && off <= 5, future: !!payBill, amount: !!tx && off <= 5 };
+  const row = (a, v) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${a}</span><span class="money"><b>${fmt(v.cur)}</b> <span class="muted">· ${fmt(v.ytd)} YTD</span></span></div>`;
+  const tog = (k, t, sub) => `<button class="tog" data-so="${k}" role="switch" aria-checked="${opt[k]}"><span>${t}<br><span class="muted">${sub}</span></span><i></i></button>`;
+  openSheet(`<h3>Pay stub for ${esc(short(st.payDate))}</h3>
+    ${off > 5 ? `<p class="late" style="margin:-6px 0 10px;font-weight:600">This stub's pay date is ${esc(short(st.payDate))}, but this paycheck is ${esc(short(target))}. Check you picked the right stub.</p>` : ''}
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:-4px 0 8px"><span class="muted">Net pay (what was deposited)</span><b class="money" style="font-size:22px">${fmt(st.net.cur)}</b></div>
+    ${bill ? tog('record', `Mark ${esc(bill.name)} received`, `${fmt(st.net.cur)} for ${esc(short(ctx.due))}`) : ''}
+    ${tx ? tog('amount', `Set this paycheck to ${fmt(st.net.cur)}`, `It's recorded as ${fmt(tx.amt)} now`) : ''}
+    ${payBill ? tog('future', 'Expect this amount on future paychecks', `Updates the paycheck in Bills to ${fmt(st.net.cur)}`) : ''}
+    <details style="margin:6px 0 4px"><summary class="link" style="cursor:pointer">Everything read from the stub</summary>
       ${row('Gross pay', st.gross)}${row('Federal withheld', st.fed)}${st.state ? row(esc(st.state) + ' withheld', st.stateWh) : ''}
-      ${row('Social Security', st.ss)}${row('Medicare', st.med)}${row('401(k)', st.k401)}${row('Medical, FSA (pre-tax)', st.pretax)}${row('Taxable wages', st.taxable)}${row('Net pay', st.net)}
-      <button class="go" id="stGo" style="margin-top:14px">Save stub</button>`);
-    $('stGo').onclick = () => {
-      closeSheet();
-      act(s => { s.tax ||= {}; s.tax.stubs = (s.tax.stubs || []).filter(z => z.payDate !== st.payDate).concat(st); s.taxYear = st.payDate.slice(0, 4); }, 'Stub saved');
-    };
-  } catch (err) { $('stubMsg').textContent = (err.message || 'Could not read that PDF.') + ' Make sure it is the earnings statement PDF.'; }
+      ${row('Social Security', st.ss)}${row('Medicare', st.med)}${row('401(k)', st.k401)}${row('Medical, FSA (pre-tax)', st.pretax)}${row('Taxable wages', st.taxable)}${row('Net pay', st.net)}</details>
+    <p class="muted" style="font-size:13px">The stub's totals also go into your tax estimate. Only the numbers are saved.</p>
+    <button class="go" id="stGo">Save</button>`);
+  $('sheetBody').querySelectorAll('[data-so]').forEach(z => z.onclick = () => { opt[z.dataset.so] = !opt[z.dataset.so]; z.setAttribute('aria-checked', opt[z.dataset.so]); });
+  $('stGo').onclick = () => {
+    const ids = { tx: uid(), b: uid(), date: ctx.due && ctx.due <= today() ? ctx.due : today() }, net = st.net.cur;
+    closeSheet();
+    act(s => {
+      s.tax ||= {}; s.tax.stubs = (s.tax.stubs || []).filter(z => z.payDate !== st.payDate).concat(st); s.taxYear = st.payDate.slice(0, 4);
+      if (bill && opt.record) { settle(s, bill.id, ctx.due, net, ids); const t = s.tx.find(z => z.id === ids.tx); if (t) t.stub = st.payDate; }
+      if (tx) { const t = s.tx.find(z => z.id === tx.id); if (t) { t.stub = st.payDate; if (opt.amount) t.amt = net; } }
+      const b = payBill && s.bills.find(z => z.id === payBill.id);
+      if (b && opt.future) b.amt = net;
+    }, bill && opt.record ? `${bill.name} received · stub saved` : 'Stub saved');
+  };
 }
 function taxAdjSheet() {
   const yr = S.taxYear || String(new Date().getFullYear()), E = taxEstimate(yr), T = S.tax || {};
