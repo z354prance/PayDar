@@ -1050,25 +1050,10 @@ function taxEstimate(year) {
   const wages = ytd('taxable') + left * per('taxable') + extra;
   const fedWh = ytd('fed') + left * per('fed') + Math.round(extra * 0.22);
   const stWh = ytd('stateWh') + left * per('stateWh') + Math.round(extra * 0.055);
-  const out = { year, last, left, wages, fedWh, stWh, extra, rules, credits: T.credits?.[year] || 0 };
+  const out = { year, last, left, wages, fedWh, stWh, extra, rules };
   if (!rules) return { ...out, noRules: true };
   const F = rules.federal.single, fedTaxable = Math.max(0, wages - F.std);
-  // retirement saving: 401(k) contributions from the stubs, projected to year end
-  const k401 = ytd('k401') + left * per('k401'), noSaver = !!T.notSaver?.[year];
-  out.k401 = k401;
-  const SC = rules.federal.saversCredit?.single, SM = rules.federal.saversMatch?.single;
-  const fedBefore = bracketTax(fedTaxable, F.brackets);
-  out.saver = 0;
-  if (SC && !noSaver && k401 > 0) {
-    const tier = SC.tiers.find(([top]) => wages <= top);
-    if (tier) { out.saverRate = tier[1]; out.saver = Math.min(fedBefore, Math.round(Math.min(k401, SC.max) * tier[1] / 100)); }
-  }
-  if (SM && !noSaver && k401 > 0 && wages < SM.zero) {
-    // full rate up to 'full', then shrinking to nothing at 'zero' (approximate)
-    const rate = wages <= SM.full ? SM.rate : SM.rate * (SM.zero - wages) / (SM.zero - SM.full);
-    out.match = Math.round(Math.min(k401, SM.max) * rate / 100); out.matchRate = Math.round(rate);
-  }
-  out.fedTax = Math.max(0, fedBefore - out.saver - out.credits);
+  out.fedTax = bracketTax(fedTaxable, F.brackets);
   out.fedStd = F.std; out.fedTaxable = fedTaxable; out.fed = fedWh - out.fedTax;
   const code = taxState(last), SR = code && rules.states?.[code], St = SR?.single;
   out.stCode = code; out.stAuto = !(T.state && T.state !== 'auto');
@@ -1114,9 +1099,7 @@ function renderTax() {
       ${line('Projected taxable wages', fmt(E.wages))}
       <b style="display:block;margin-top:12px">Federal</b>
       ${line('Standard deduction', '−' + fmt(E.fedStd))}
-      ${line('Tax on ' + fmt(E.fedTaxable), fmt(E.fedTax + E.credits + E.saver))}
-      ${E.saver ? line(`Saver's Credit (${E.saverRate}% of ${fmt(Math.min(E.k401, 200000))} saved)`, '−' + fmt(E.saver)) : ''}
-      ${E.credits ? line('Other credits', '−' + fmt(E.credits)) : ''}
+      ${line('Tax on ' + fmt(E.fedTaxable), fmt(E.fedTax))}
       ${line('Withheld (projected)', fmt(E.fedWh))}
       ${E.stNone ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>${line('No state income tax on wages', fmt(0))}${E.stWh ? line('Withheld (projected), all back', fmt(E.stWh)) : ''}` : E.st != null ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>
       ${line('Standard deduction + exemption', '−' + fmt(E.stStd))}
@@ -1125,13 +1108,10 @@ function renderTax() {
       ${line('Withheld (projected)', fmt(E.stWh))}` : ''}
     </div>
     ${E.stNotes?.length ? `<div class="muted" style="font-size:13px;margin:10px 2px 0;display:grid;gap:4px">${E.stApprox ? '<b>This state is estimated roughly.</b>' : ''}${E.stNotes.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}
-    ${E.match ? `<div class="proj" style="margin-top:12px"><b>Saver's Match: about ${fmt(E.match)} for your retirement account</b>
-      <p class="muted" style="margin:4px 0 0;font-size:14px">The government matches ${E.matchRate}% of up to $2,000 you save in ${esc(yr)}. It's deposited into a retirement account you choose when you file (Form 8880-A), so it isn't part of your refund. Rough estimate.</p></div>` : ''}
-    ${!E.saver && !E.match && E.k401 && !S.tax?.notSaver?.[yr] && (E.rules?.federal?.saversCredit || E.rules?.federal?.saversMatch) ? `<p class="muted" style="font-size:13px;margin:10px 2px 0">Your income is above the Saver's ${E.rules.federal.saversMatch ? 'Match' : 'Credit'} limit, so it doesn't apply this year.</p>` : ''}
     <button class="pill" data-sheet="taxstate" style="margin-top:12px"><span><b>State: ${esc(E.stName || E.stMissing || 'none')}</b><span class="muted">${E.stAuto ? 'From your pay stub' : 'Chosen in settings'}</span></span><span class="link">Change</span></button>
     ${E.stMissing ? `<p class="muted late" style="margin:-4px 0 12px">${esc(E.stMissing)} isn't in the tax rules yet, so only federal is estimated. Rules can be added to tax-rules.json in your repo.</p>` : ''}
-    <button class="pill" data-sheet="taxadj"><span><b>Adjust the projection</b><span class="muted">Checks left, bonuses still coming, Saver's Credit, other credits</span></span><span class="link">Edit</span></button>
-    <p class="muted">An estimate for wages only, single filer. It includes the Saver's Credit (2026) or Saver's Match (2027 on) from your 401(k) contributions, but not other income, other credits or itemized deductions. Not tax advice.</p>` + upload +
+    <button class="pill" data-sheet="taxadj"><span><b>Adjust the projection</b><span class="muted">Checks left, bonuses still coming</span></span><span class="link">Edit</span></button>
+    <p class="muted">An estimate for wages only, single filer. It doesn't include other income, tax credits or itemized deductions. Not tax advice.</p>` + upload +
     `<div class="date">Stubs saved</div><div class="list">${(S.tax.stubs || []).filter(s => s.payDate.startsWith(yr)).sort((a, b) => b.payDate.localeCompare(a.payDate)).map(s => `<button class="row" data-stub="${esc(s.payDate)}"><span class="mid"><b>${esc(short(s.payDate))}</b><span class="muted">Gross ${fmt(s.gross.cur)} · YTD ${fmt(s.gross.ytd)}</span></span><span class="muted">Remove</span></button>`).join('')}</div>` + rulesNote;
   wire();
   function wire() {
@@ -1195,15 +1175,11 @@ function taxAdjSheet() {
   openSheet(`<h3>Adjust ${esc(yr)} projection</h3>
     <label class="l" for="txL">Paychecks still to come this year</label><input class="field" id="txL" inputmode="numeric" value="${E.left ?? ''}">
     <label class="l" for="txE">Bonuses or extra wages still to come (taxable)</label><input class="field" id="txE" inputmode="decimal" value="${T.extra?.[yr] ? (T.extra[yr] / 100).toFixed(2) : ''}" placeholder="$0.00">
-    <button class="tog" id="txS" role="switch" aria-checked="${!T.notSaver?.[yr]}"><span>Count the Saver's Credit / Match<br><span class="muted">Turn off if you're a full-time student, under 18, or someone claims you as a dependent</span></span><i></i></button>
-    <label class="l" for="txC">Other federal tax credits</label><input class="field" id="txC" inputmode="decimal" value="${T.credits?.[yr] ? (T.credits[yr] / 100).toFixed(2) : ''}" placeholder="$0.00">
     <button class="go" id="txGo">Save</button><button class="go alt" id="txAuto">Count checks from my pay schedule</button>`);
-  let saverOn = !T.notSaver?.[yr];
-  $('txS').onclick = () => { saverOn = !saverOn; $('txS').setAttribute('aria-checked', saverOn); };
   const save = auto => {
-    const l = parseInt($('txL').value, 10), e = toC($('txE').value), c = toC($('txC').value); closeSheet();
-    act(s => { s.tax ||= {}; s.tax.left ||= {}; s.tax.extra ||= {}; s.tax.credits ||= {}; s.tax.notSaver ||= {}; s.tax.notSaver[yr] = !saverOn;
-      if (auto || !isFinite(l)) delete s.tax.left[yr]; else s.tax.left[yr] = l; s.tax.extra[yr] = e; s.tax.credits[yr] = c; }, 'Saved');
+    const l = parseInt($('txL').value, 10), e = toC($('txE').value); closeSheet();
+    act(s => { s.tax ||= {}; s.tax.left ||= {}; s.tax.extra ||= {};
+      if (auto || !isFinite(l)) delete s.tax.left[yr]; else s.tax.left[yr] = l; s.tax.extra[yr] = e; }, 'Saved');
   };
   $('txGo').onclick = () => save(false); $('txAuto').onclick = () => save(true);
 }

@@ -1,6 +1,6 @@
 {
- "version": "2026-12-05c",
- "note": "Amounts in cents. brackets: [top of bracket, rate %], null = no top. std: cents, or \"federal\" to use that year's federal standard deduction. exemption: subtracted from income; credit: subtracted from tax. exPhase / creditPhase: {start, rate} shrink the exemption or credit by rate x income above start. none: true = no income tax on wages. Local income taxes are not included. Update each fall. saversCredit: tiers [AGI up to, credit %] on up to max contributions. saversMatch: full rate up to 'full' AGI, shrinking to zero at 'zero'; deposited into a retirement account, not a refund.",
+ "version": "2026-12-05d",
+ "note": "Amounts in cents. brackets: [top of bracket, rate %], null = no top. std: cents, or \"federal\" to use that year's federal standard deduction. exemption: subtracted from income; credit: subtracted from tax. exPhase / creditPhase: {start, rate} shrink the exemption or credit by rate x income above start. none: true = no income tax on wages. Local income taxes are not included. Update each fall.",
  "years": {
   "2026": {
    "federal": {
@@ -36,25 +36,6 @@
        37
       ]
      ]
-    },
-    "saversCredit": {
-     "single": {
-      "tiers": [
-       [
-        2425000,
-        50
-       ],
-       [
-        2625000,
-        20
-       ],
-       [
-        4025000,
-        10
-       ]
-      ],
-      "max": 200000
-     }
     }
    },
    "states": {
@@ -1172,8 +1153,7 @@
     "IRS IR-2025-103 / Rev. Proc. 2025-32 (tax year 2026)",
     "Kansas Department of Revenue",
     "Tax Foundation, State Individual Income Tax Rates and Brackets, 2026 (single filers)",
-    "2026 laws passed after that table: Arkansas Act 1/2 (May 2026), Georgia HB 463 and HB 1199, South Carolina Act 110 (H.4216), Utah SB 60, West Virginia SB 392",
-    "Saver's Credit 2026 limits: IRS Notice 2025-67"
+    "2026 laws passed after that table: Arkansas Act 1/2 (May 2026), Georgia HB 463 and HB 1199, South Carolina Act 110 (H.4216), Utah SB 60, West Virginia SB 392"
    ]
   },
   "2027": {
@@ -1210,14 +1190,6 @@
        37
       ]
      ]
-    },
-    "saversMatch": {
-     "single": {
-      "full": 2050000,
-      "zero": 3550000,
-      "rate": 50,
-      "max": 200000
-     }
     }
    },
    "states": {
@@ -2407,8 +2379,7 @@
    },
    "sources": [
     "IRS IR-2026-133 / Rev. Proc. 2026-35 (tax year 2027)",
-    "States: 2026 amounts carried forward, except 2027 changes already in law: Georgia 4.865% (HB 463), Indiana 2.9%, Montana top rate 5.4%; states using the federal standard deduction follow 2027's",
-    "Saver's Match 2027 (replaces the Saver's Credit for retirement contributions): irs.gov/SaversMatch"
+    "States: 2026 amounts carried forward, except 2027 changes already in law: Georgia 4.865% (HB 463), Indiana 2.9%, Montana top rate 5.4%; states using the federal standard deduction follow 2027's"
    ]
   }
  }
