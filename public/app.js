@@ -487,6 +487,7 @@ function renderSettings() {
       `<div class="row"><span class="mid"><b>${esc(ME.name)}</b></span><span class="val">${ME.admin ? 'Admin' : ''}</span></div>`,
       row('data-sheet="password"', 'Change password'),
       ...(ME.admin ? [row('data-sheet="people"', 'People', 'Add people')] : [])]) : '')
+    + grp('App', [row('data-sheet="appearance"', 'Appearance', { auto: 'Automatic', light: 'Light', dark: 'Dark' }[window.PayDarTheme?.get() || 'auto'])])
     + grp('Budget', [
       row('data-tool="categories"', 'Categories', String(S.cats.length)),
       row('data-sheet="cushion"', 'Checking cushion', fmt(S.cushion ?? 0).replace(/\.00$/, '')),
@@ -700,6 +701,13 @@ const SHEETS = {
       }, n ? `Added ${n} from your bank` : 'Hidden');
       bankNew = []; renderBankBar();
     };
+  },
+  appearance() {
+    const cur = window.PayDarTheme?.get() || 'auto';
+    openSheet(`<h3>Appearance</h3>
+      <div class="list">${[['auto', 'Automatic', 'Match your phone or computer'], ['light', 'Light', ''], ['dark', 'Dark', '']].map(([k, t, sub]) => `<button class="row" data-theme="${k}"><span class="mid"><b>${t}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</span>${k === cur ? '<span class="pos" aria-label="Selected">✓</span>' : ''}</button>`).join('')}</div>
+      <p class="muted" style="font-size:13px;margin-top:10px">Saved on this device.</p>`);
+    $('sheetBody').querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { window.PayDarTheme?.set(b.dataset.theme); closeSheet(); renderSettings(); });
   },
   savings() {
     const T = totals(), g = S.goal;
