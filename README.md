@@ -35,6 +35,32 @@ Then open `http://<your-server>:8080` and create your account with that setup co
 - Upgrading from an older version: if `APP_USER` / `APP_PASSWORD` were set, they become the admin account; otherwise you'll create one with the setup code. Either way your existing data becomes that account's budget.
 - Behind HTTPS (recommended for use away from home), cookies are marked secure automatically when your proxy sends `X-Forwarded-Proto: https`; set `COOKIE_SECURE=1` to force it.
 
+## Run on Unraid
+
+PayDar's container image is built automatically from this repo and published as
+`ghcr.io/z354prance/paydar:latest` (works on Intel/AMD and ARM).
+
+1. **Add the template.** In Unraid, open a terminal (the `>_` icon at the top right) and run:
+   ```sh
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-PayDar.xml \
+     https://raw.githubusercontent.com/z354prance/paydar/main/unraid/paydar.xml
+   ```
+2. **Create the container.** Go to **Docker › Add Container**, pick **PayDar** from the *Template* list, check the
+   port (8080) and data folder (`/mnt/user/appdata/paydar`), then **Apply**.
+3. **Get your setup code.** On the **Docker** tab, click the PayDar icon › **Logs**. The first lines show the setup code.
+   (Or type your own code in the template's *Setup code* field before step 2.)
+4. **Create your account.** Click the PayDar icon › **WebUI**, enter the setup code, a username and a password.
+
+**Moving existing data:** before step 2, copy the old `data/` folder's contents (`state.json`, `backup-*.json`,
+and `users.json` / `sessions.json` / `users/` if you already had accounts) into `/mnt/user/appdata/paydar`.
+On first start, data from before accounts existed becomes the first account's budget.
+
+**Updating:** on the **Docker** tab, click **Check for Updates**, then **apply update** on PayDar.
+
+**On your phone away from home:** install the **Tailscale** plugin on Unraid and open PayDar at your
+server's Tailscale address (`tailscale serve` gives you HTTPS), or put it behind Nginx Proxy Manager or SWAG
+with your own domain. HTTPS is needed for the home-screen app and keeps your password private.
+
 ## Run without Docker
 
 ```sh
