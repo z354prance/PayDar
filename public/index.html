@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d8326e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17110f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PayDar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>PayDar</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#17110f);--card:light-dark(#fff,#241b1e);--ink:light-dark(#2b1b22,#f8ecef);--soft:light-dark(#86707a,#b39ba5);--line:light-dark(#f1dde3,#3a2b31);--berry:#d8326e;--berryBg:light-dark(#ffe3ec,#45202f);--mint:light-dark(#148a63,#4fd6a4);--red:light-dark(#c2361f,#ff8b74)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--soft);font-size:14px}
+main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 110px)}
+.view[hidden]{display:none}
+h2{font-size:22px;font-weight:800;margin-bottom:12px}
+
+/* home */
+.safe{display:block;width:100%;text-align:left;padding:4px 0 2px}
+.safe>span{display:block}
+.safe .muted:first-child{font-weight:700}
+.safe .big{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1.08;margin:2px 0 4px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 12px}
+.trio>*{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;min-height:64px}
+.trio .muted{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trio b{display:block;font-size:17px;margin-top:2px}
+.ru{display:flex;align-items:center;gap:10px;background:var(--berryBg);border-radius:16px;padding:8px 8px 8px 12px;margin-bottom:22px;min-height:60px}
+.coin{width:28px;height:28px;flex:none;border-radius:50%;background:#ffc23d;box-shadow:inset 0 -3px 0 #d1931a,inset 0 0 0 5px #ffd76e}
+.ru-t{flex:1;min-width:0;line-height:1.25}
+.ru-t b{display:block;color:var(--berry);font-size:17px}
+.ru-t .muted{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ru button{min-height:44px;padding:0 14px;border-radius:12px;font-weight:800;font-size:14px}
+.ru-x{color:var(--soft)}
+.ru-s{background:var(--berry);color:#fff}
+.ru.none button{display:none}
+.late{color:var(--red)}
+
+/* lists */
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;text-align:left;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff}
+.row .mid{flex:1;min-width:0}
+.row .mid b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .amt{font-weight:700}
+.pos{color:var(--mint)}
+.date{font-size:13px;font-weight:700;color:var(--soft);margin:18px 4px 6px}
+.empty{padding:28px 16px;text-align:center;color:var(--soft)}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.hd h2{margin:0}
+.link{color:var(--berry);font-weight:700;padding:8px 0;min-height:44px}
+.paid .ic{background:var(--mint)!important}
+
+/* tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center;z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--soft);min-height:48px;justify-content:center}
+nav button[aria-current=page]{color:var(--berry)}
+nav svg{width:24px;height:24px}
+.fab{width:60px;height:60px;border-radius:50%;background:var(--berry);color:#fff;margin:-28px auto 0;box-shadow:0 6px 18px rgba(216,50,110,.4);display:grid;place-items:center;font-size:32px;font-weight:300;line-height:1}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(20,10,14,.45);z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);z-index:11;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.9,.3,1);max-height:92vh;overflow:auto}
+.sheet:not(.on){visibility:hidden;transition:transform .25s,visibility 0s .25s}
+.sheet.on{transform:none}
+.close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;background:var(--bg);color:var(--soft);font-size:24px;line-height:1;display:grid;place-items:center}
+.sheet h3{padding-right:44px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sheet h3{font-size:19px;font-weight:800;margin-bottom:14px}
+.seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{min-height:40px;border-radius:10px;font-weight:700;font-size:15px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.amtIn{display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;letter-spacing:-1px;margin:4px 0}
+.amtIn input{width:6.2ch;border:0;background:none;font-size:48px;font-weight:800;text-align:left;outline:none;padding:0;letter-spacing:-1px}
+.hint{text-align:center;font-size:14px;font-weight:700;color:var(--berry);min-height:20px;margin-bottom:12px}
+.sugs{display:flex;gap:8px;overflow-x:auto;margin:-4px -18px 4px;padding:0 18px 8px;scrollbar-width:none}
+.sugs:empty{display:none}
+.sg{flex:none;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;min-height:52px;max-width:220px}
+.sg b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg .muted{font-size:12px;white-space:nowrap}
+.drow2{display:flex;align-items:center;gap:12px}.drow2 .l{margin:0 0 12px;flex:none}.drow2 .field{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{padding:0 14px;min-height:38px;border-radius:99px;border:1.5px solid var(--line);font-size:14px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px;margin-bottom:12px}
+.field:focus,.amtIn input:focus{outline:none;border-color:var(--berry)}
+label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 0 4px 2px}
+.go{width:100%;min-height:52px;border-radius:14px;background:var(--berry);color:#fff;font-weight:800;font-size:17px}
+.go.alt{background:var(--bg);color:var(--ink);margin-top:8px}
+.go.danger{background:none;color:var(--red);margin-top:4px}
+.go:disabled{opacity:.4}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.proj .lo{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.proj .split{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+.spark{display:block;width:100%;height:56px;margin-top:12px}
+.after{font-size:13px;font-weight:700;color:var(--soft);display:block;text-align:right}
+.inc .amt{color:var(--mint)}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--soft);margin-left:6px;vertical-align:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.opts button{padding:0 12px;min-height:38px;border-radius:99px;border:1.5px solid var(--line);font-size:14px;font-weight:700}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:0 4px;margin-bottom:8px;font-weight:600;text-align:left}
+.tog i{width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tog[aria-checked=true] i{background:var(--mint)}.tog[aria-checked=true] i::after{transform:translateX(20px)}
+.hist{margin-top:16px;font-size:14px}.hist div{display:flex;justify-content:space-between;padding:6px 2px;border-top:1px solid var(--line)}
+.toast[hidden],.view[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;z-index:20;width:max-content;max-width:92vw}
+.toast button{background:#ffc23d;color:#2b1b22;border-radius:10px;padding:0 12px;min-height:36px;font-weight:800}
+.sync{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;font-size:12px;font-weight:700;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sync" id="sync"></div>
+<main>
+  <section class="view" id="v-home">
+    <button class="safe" data-tab="bills">
+      <span class="muted">Safe to spend</span>
+      <span class="big money" id="safe">$0.00</span>
+      <span class="muted" id="safeSub"></span>
+    </button>
+    <div class="trio">
+      <div><span class="muted">Balance</span><b class="money" id="bal">$0.00</b></div>
+      <button data-tab="bills"><span class="muted" id="dueLbl">Bills due</span><b class="money" id="due">$0.00</b></button>
+      <button data-sheet="savings"><span class="muted">Savings ›</span><b class="money pos" id="sav">$0.00</b></button>
+    </div>
+    <div class="ru" id="ru">
+      <span class="coin" aria-hidden="true"></span>
+      <span class="ru-t"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></span>
+      <button class="ru-x" id="cancel">Cancel</button><button class="ru-s" id="move">Save it</button>
+    </div>
+    <div class="hd"><h2>Recent</h2><button class="link" data-tab="history">See all</button></div>
+    <div class="list" id="recent"></div>
+  </section>
+
+  <section class="view" id="v-bills" hidden>
+    <div class="hd"><h2>Bills</h2><button class="link" data-sheet="bill">+ Add</button></div>
+    <div class="proj" id="proj"></div>
+    <div class="seg" style="margin:14px 0"><button data-bv="pay" aria-pressed="true">Pay period</button><button data-bv="up" aria-pressed="false">30 days</button><button data-bv="all" aria-pressed="false">All</button></div>
+    <div id="bills"></div>
+  </section>
+
+  <section class="view" id="v-history" hidden>
+    <h2>History</h2>
+    <input class="field" id="q" placeholder="Search" aria-label="Search">
+    <div id="hist"></div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Bills</button>
+  <button class="fab" data-sheet="add" aria-label="Add">+</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</button>
+  <button data-sheet="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="close" id="sheetX" aria-label="Close">×</button><div id="sheetBody"></div></div>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undo">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>

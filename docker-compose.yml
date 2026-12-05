@@ -1,0 +1,12 @@
+services:
+  paydar:
+    build: .
+    container_name: paydar
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - APP_USER=me
+      - APP_PASSWORD=change-me   # remove both lines to turn the login off
+    volumes:
+      - ./data:/data

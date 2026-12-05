@@ -1,0 +1,1 @@
+{ "name": "paydar", "version": "1.0.0", "private": true, "description": "Self-hosted bill tracker with safe to spend, pay periods and round-up savings", "main": "server.js", "scripts": { "start": "node server.js" }, "engines": { "node": ">=18" } }
