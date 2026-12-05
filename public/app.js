@@ -301,6 +301,8 @@ function renderBills(tl) {
   }
   document.querySelectorAll('[data-bv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bv === billView));
   const empty = `<div class="list"><div class="empty">No bills yet.<br><button class="link" data-sheet="bill">Add your first bill</button></div></div>`;
+  if (billView === 'cal') { $('proj').hidden = true; return renderCalendar(); }
+  $('proj').hidden = false;
   if (billView === 'up') {
     if (!tl.ev.length) { $('bills').innerHTML = items().length ? '<div class="list"><div class="empty">Nothing due in the next 30 days.</div></div>' : empty; return; }
     let html = '', grp = '';
@@ -324,6 +326,7 @@ function renderBills(tl) {
   }
 }
 document.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { billView = b.dataset.bv; render(); });
+document.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => { histView = b.dataset.hv; renderHist(); });
 
 function evRow(e) {
   const inc = e.x.kind === 'income';
@@ -377,7 +380,11 @@ function renderMore() {
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
 }
 
+let histView = 'list';
 function renderHist() {
+  document.querySelectorAll('[data-hv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hv === histView));
+  $('q').hidden = histView !== 'list';
+  if (histView === 'rep') return renderReports();
   const q = $('q').value.trim().toLowerCase();
   const list = sorted().filter(x => !q || (x.note + ' ' + x.cat).toLowerCase().includes(q));
   if (!list.length) { $('hist').innerHTML = '<div class="list"><div class="empty">No transactions.</div></div>'; return; }
@@ -827,6 +834,84 @@ function cushionSheet() {
     <button class="go" id="cuGo">Save</button>`, 'cuA');
   $('sheetBody').querySelectorAll('[data-cu]').forEach(b => b.onclick = () => { $('cuA').value = b.dataset.cu; });
   $('cuGo').onclick = () => { const raw = parseFloat(String($('cuA').value).replace(/[$,\s]/g, '')); const v = isFinite(raw) && raw >= 0 ? Math.round(raw * 100) : 0; closeSheet(); act(s => { s.cushion = v; }, 'Cushion saved'); };
+}
+
+/* ---------- calendar ---------- */
+let calMonth = today().slice(0, 7), calDay = today();
+function renderCalendar() {
+  const [y, m] = calMonth.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+  const t = today(), end = `${calMonth}-${pad(days)}`;
+  // projected bills and pay from today to the end of this month, with the balance after each
+  const tl = end >= t ? timeline(Math.max(0, daysFrom(end)) + 1) : { ev: [] };
+  const byDay = {};
+  for (const e of tl.ev) if (e.due.startsWith(calMonth)) (byDay[e.due] ||= []).push(e);
+  // overdue bills belong on today
+  for (const e of tl.ev) if (e.due < t && t.startsWith(calMonth)) { (byDay[t] ||= []); if (!byDay[t].includes(e)) byDay[t].push(e); }
+  const spent = {};
+  for (const x of S.tx) if (x.date.startsWith(calMonth) && x.date <= t && (x.type === 'exp' || (x.type === 'xfer' && x.bill))) spent[x.date] = (spent[x.date] || 0) + x.amt;
+  let run = totals().bal; const endBal = {};
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calMonth}-${pad(d)}`;
+    if (ds < t) continue;
+    for (const e of tl.ev.filter(e => e.due === ds || (ds === t && e.due < t))) run = e.after;
+    endBal[ds] = run;
+  }
+  const cush = S.cushion || 0, lead = first.getDay();
+  const cells = [...Array(lead).fill('<span></span>')];
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calMonth}-${pad(d)}`, ev = byDay[ds] || [], past = ds < t;
+    const bills = ev.filter(e => e.x.kind === 'bill').length, pay = ev.some(e => e.x.kind === 'income');
+    const b = endBal[ds], warn = b != null && (b < 0 ? 'neg' : b < cush ? 'low' : '');
+    cells.push(`<button class="cd ${past ? 'past' : ''} ${ds === t ? 'today' : ''} ${ds === calDay ? 'sel' : ''} ${warn}" data-cd="${ds}" aria-label="${esc(short(ds))}${bills ? ', ' + bills + ' bills' : ''}${pay ? ', payday' : ''}">
+      <span class="n">${d}</span><span class="dots">${pay ? '<i class="p"></i>' : ''}${'<i class="b"></i>'.repeat(Math.min(bills, 3))}${past && spent[ds] ? '<i class="s"></i>' : ''}</span></button>`);
+  }
+  const sel = byDay[calDay] || [], selPast = calDay < t;
+  const dayTx = S.tx.filter(x => x.date === calDay).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  $('bills').innerHTML = `<div class="calhd"><button class="link" data-cm="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b><button class="link" data-cm="1" aria-label="Next month">›</button></div>
+    <div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow">${d}</span>`).join('')}${cells.join('')}</div>
+    <p class="muted" style="font-size:12px;margin:8px 2px 0"><i class="key p"></i> payday <i class="key b"></i> bill <i class="key s"></i> spent · <span class="late">red</span> = balance below ${cush ? 'your cushion' : '$0'}</p>
+    <div class="date">${esc(new Date(calDay + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }))}${endBal[calDay] != null ? ` · ends at <span class="money ${endBal[calDay] < 0 ? 'late' : ''}">${fmt(endBal[calDay])}</span>` : ''}</div>
+    ${sel.length ? `<div class="list">${sel.map(evRow).join('')}</div>` : ''}
+    ${dayTx.length ? `<div class="list" style="margin-top:8px">${dayTx.map(txRow).join('')}</div>` : ''}
+    ${!sel.length && !dayTx.length ? `<div class="list"><div class="empty">${selPast ? 'Nothing recorded' : 'Nothing due'}</div></div>` : ''}`;
+  $('bills').querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.cm, 1); calMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1); calDay = calMonth === t.slice(0, 7) ? t : calMonth + '-01'; renderCalendar(); });
+  $('bills').querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { calDay = b.dataset.cd; renderCalendar(); });
+}
+
+/* ---------- reports ---------- */
+let repMonth = today().slice(0, 7);
+// money in and out of cash accounts for one month: spending by category, debt payments, income
+function monthStats(mo) {
+  const cashIds = new Set(S.accounts.filter(a => !isDebt(a)).map(a => a.id)), p = primary().id;
+  const r = { in: 0, out: 0, cats: {}, debt: 0 };
+  for (const x of S.tx) {
+    if (!x.date.startsWith(mo)) continue;
+    if (x.type === 'inc' && cashIds.has(x.acct || p)) r.in += x.amt;
+    else if (x.type === 'exp') { r.out += x.amt; r.cats[x.cat || 'Other'] = (r.cats[x.cat || 'Other'] || 0) + x.amt; }
+    else if (x.type === 'xfer' && cashIds.has(x.from) && !cashIds.has(x.to)) { r.out += x.amt; r.debt += x.amt; r.cats['Debt payments'] = (r.cats['Debt payments'] || 0) + x.amt; }
+  }
+  return r;
+}
+function renderReports() {
+  const el = $('hist'), [y, m] = repMonth.split('-').map(Number);
+  const prevMo = (() => { const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
+  const cur = monthStats(repMonth), prev = monthStats(prevMo), net = cur.in - cur.out;
+  // last six months, income vs spending
+  const six = [...Array(6)].map((_, i) => { const d = new Date(y, m - 6 + i, 1), mo = d.getFullYear() + '-' + pad(d.getMonth() + 1); return { mo, label: d.toLocaleDateString('en-US', { month: 'short' }), ...monthStats(mo) }; });
+  const mx = Math.max(1, ...six.flatMap(s => [s.in, s.out]));
+  const cats = Object.entries(cur.cats).sort((a, b) => b[1] - a[1]), top = cats[0]?.[1] || 1;
+  const delta = (a, b) => { if (!b) return ''; const d = a - b, pct = Math.round(d / b * 100); if (!pct) return ''; return `<span class="${d > 0 ? 'late' : 'pos'}" style="font-size:12px">${d > 0 ? '▲' : '▼'} ${Math.abs(pct)}%</span>`; };
+  el.innerHTML = `<div class="calhd"><button class="link" data-rm="-1" aria-label="Previous month">‹</button><b>${new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b><button class="link" data-rm="1" aria-label="Next month" ${repMonth >= today().slice(0, 7) ? 'disabled style="opacity:.25"' : ''}>›</button></div>
+    <div class="proj"><div class="split" style="margin:0;justify-content:space-between">
+      <span><span class="muted">Came in</span><br><b class="money pos" style="font-size:20px">${fmt(cur.in)}</b></span>
+      <span><span class="muted">Went out</span><br><b class="money" style="font-size:20px">${fmt(cur.out)}</b> ${delta(cur.out, prev.out)}</span>
+      <span><span class="muted">Left over</span><br><b class="money ${net < 0 ? 'late' : ''}" style="font-size:20px">${fmt(net)}</b></span></div>
+      <div class="bars" role="img" aria-label="Income and spending, last six months">${six.map(s => `<div class="bar ${s.mo === repMonth ? 'on' : ''}"><div class="pair"><i class="bi" style="height:${(s.in / mx * 100).toFixed(1)}%"></i><i class="bo" style="height:${(s.out / mx * 100).toFixed(1)}%"></i></div><span>${s.label}</span></div>`).join('')}</div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0"><i class="key p"></i> came in <i class="key o"></i> went out</p></div>
+    <div class="date">By category${prev.out ? ' · compared with ' + new Date(y, m - 2, 1).toLocaleDateString('en-US', { month: 'long' }) : ''}</div>
+    ${cats.length ? `<div class="list" style="padding:6px 16px">${cats.map(([c, v]) => `<div class="crow"><span>${esc(c)}</span><div class="track"><i style="width:${(v / top * 100).toFixed(1)}%;background:${c === 'Debt payments' ? 'var(--berry)' : catColor(c)}"></i></div><span class="money">${fmt(v)} ${delta(v, prev.cats[c])}</span></div>`).join('')}</div>`
+      : '<div class="list"><div class="empty">Nothing recorded this month.</div></div>'}`;
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.rm, 1); repMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1); renderReports(); });
 }
 
 /* ---------- tax estimator ---------- */

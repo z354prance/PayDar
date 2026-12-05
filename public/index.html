@@ -119,7 +119,23 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
 .tog i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .tog[aria-checked=true] i{background:var(--mint)}.tog[aria-checked=true] i::after{transform:translateX(20px)}
 .hist{margin-top:16px;font-size:14px}.hist div{display:flex;justify-content:space-between;padding:6px 2px;border-top:1px solid var(--line)}
-.toast[hidden],.view[hidden]{display:none!important}
+.toast[hidden],.view[hidden],.field[hidden],.proj[hidden]{display:none!important}
+.seg button{font-size:14px;padding:0 4px}
+.calhd{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}.calhd .link{font-size:26px;padding:0 12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:12px;font-weight:700;color:var(--soft);padding-bottom:2px}
+.cd{aspect-ratio:1/1.1;min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px}
+.cd .n{font-weight:700;font-size:15px}.cd.past{opacity:.55}.cd.today{border-color:var(--ink);border-width:2px}
+.cd.sel{background:var(--ink);color:var(--bg);opacity:1}.cd.low .n{color:var(--red)}.cd.neg{background:light-dark(#ffe1dc,#4a1d16)}.cd.sel.neg{background:var(--red)}
+.dots{display:flex;gap:2px;height:6px}.dots i,.key{width:6px;height:6px;border-radius:50%;display:inline-block}
+.dots .p,.key.p{background:var(--mint)}.dots .b,.key.b{background:#6b6fd8}.dots .s,.key.s{background:var(--soft)}.key.o{background:var(--berry)}
+.cd.sel .dots .b{background:#a9abff}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:120px;margin-top:16px;align-items:end}
+.bar{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}.bar span{font-size:12px;color:var(--soft);font-weight:700}.bar.on span{color:var(--ink)}
+.pair{flex:1;width:100%;display:flex;gap:3px;align-items:flex-end;justify-content:center}.pair i{width:40%;max-width:16px;border-radius:4px 4px 0 0;min-height:2px}
+.bi{background:var(--mint)}.bo{background:var(--berry)}.bar:not(.on) .pair{opacity:.55}
+.crow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:9px 0;font-size:14px;font-weight:700}
+.track{height:12px;background:var(--bg);border-radius:99px;overflow:hidden}.track i{display:block;height:100%;border-radius:99px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;z-index:20;width:max-content;max-width:92vw}
 .toast button{background:#ffc23d;color:#2b1b22;border-radius:10px;padding:0 12px;min-height:36px;font-weight:800}
 .sync{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;font-size:12px;font-weight:700;color:var(--soft)}
@@ -152,7 +168,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
   <section class="view" id="v-bills" hidden>
     <div class="hd"><h2>Bills</h2><button class="link" data-sheet="bill">+ Add</button></div>
     <div class="proj" id="proj"></div>
-    <div class="seg" style="margin:14px 0"><button data-bv="pay" aria-pressed="true">Pay period</button><button data-bv="up" aria-pressed="false">30 days</button><button data-bv="all" aria-pressed="false">All</button></div>
+    <div class="seg" style="margin:14px 0"><button data-bv="pay" aria-pressed="true">Pay period</button><button data-bv="cal" aria-pressed="false">Calendar</button><button data-bv="up" aria-pressed="false">30 days</button><button data-bv="all" aria-pressed="false">All</button></div>
     <div id="bills"></div>
   </section>
 
@@ -178,6 +194,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
 
   <section class="view" id="v-history" hidden>
     <h2>History</h2>
+    <div class="seg" style="margin-bottom:12px"><button data-hv="list" aria-pressed="true">Transactions</button><button data-hv="rep" aria-pressed="false">Reports</button></div>
     <input class="field" id="q" placeholder="Search" aria-label="Search">
     <div id="hist"></div>
   </section>

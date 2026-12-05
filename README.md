@@ -4,6 +4,11 @@
 
 A small self-hosted bill tracker and expense log with round-up savings, built for your phone.
 
+- **Safe to spend:** your balance minus every bill due before your next paycheck, with a rough daily amount until payday.
+- Accounts for checking, savings, cash, credit cards and loans; transfers; edit any transaction; your own categories. Logging suggests past purchases as you type and fills in the category and usual amount.
+- **Calendar** of bills and paydays with the projected balance for each day, and **reports**: money in vs out, spending by category, compared with last month.
+- **Import from Neko** (CSV export): history, recurring bills, paychecks, and loans and cards as debts.
+- **Debt payoff plan** and **tax estimator** from your pay stubs (see below).
 - Every expense rounds up to the next dollar. The spare change collects in a **round-up bucket**, held out of your balance until you tap **Move to savings** or **Cancel** (returns it to your balance).
 - Bills and paychecks can repeat weekly, every 2 weeks, monthly, every 3 months, yearly or one time. You can pay a different amount, skip one, turn on autopay, and see each bill's payment history.
 - **Pay period** view: only what's due between now and your next paycheck, plus how much is left until payday. Only income marked *Counts as a paycheck* starts a new period; side income still counts in the money but doesn't split periods.
