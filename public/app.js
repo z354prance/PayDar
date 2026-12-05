@@ -273,6 +273,7 @@ function render() {
   renderBills(tl);
   renderHist();
   renderMore();
+  if (!$('v-debt').hidden) renderDebt();
 }
 let billView = 'pay', payIdx = 0;
 function renderBills(tl) {
@@ -370,7 +371,8 @@ function renderMore() {
     const v = isDebt(a) ? -b[a.id] : b[a.id];
     return `<button class="row" data-acct="${esc(a.id)}"><span class="mid"><b>${esc(a.name)}${a.primary ? '<span class="tag">MAIN</span>' : ''}</b><span class="muted">${ACCT_TYPES[a.type]}${a.apr ? ' · ' + a.apr + '% APR' : ''}${a.min ? ' · ' + fmt(a.min) + '/mo' : ''}</span></span>
       <span class="amt money ${isDebt(a) ? '' : v < 0 ? 'late' : ''}">${isDebt(a) ? (a.needsBalance ? '<span class="late">Add balance</span>' : v > 0 ? fmt(v) + ' owed' : 'Paid off') : fmt(v)}</span></button>`; }).join('')}</div>`).join('');
-  const tools = [['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
+  const dl = S.accounts.filter(a => isDebt(a) && !a.archived);
+  const tools = [['debt', 'Debt payoff plan', dl.length ? `${dl.length} debts · your debt-free date and what to pay each payday` : 'Add a card or loan to plan its payoff'], ['import', 'Import from Neko', 'Load your history, bills and paychecks from a CSV export'], ['categories', 'Categories', `${S.cats.length} categories · add, rename, recolor`], ['backup', 'Download backup', 'Everything as one JSON file']];
   $('tools').innerHTML = tools.map(([k, t, sub]) => `<button class="row" data-tool="${k}"><span class="mid"><b>${t}</b><span class="muted">${sub}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('');
 }
 
@@ -389,7 +391,8 @@ $('q').oninput = renderHist;
 
 /* ---------- tabs ---------- */
 function tab(name) {
-  for (const v of ['home', 'bills', 'history', 'more']) $('v-' + v).hidden = v !== name;
+  for (const v of ['home', 'bills', 'history', 'more', 'debt']) $('v-' + v).hidden = v !== name;
+  if (name === 'debt') renderDebt();
   document.querySelectorAll('nav [data-tab]').forEach(b => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -653,7 +656,175 @@ const SHEETS = {
     draw();
   },
   import() { openImport(); },
+  balances() { balancesSheet(); },
+  cushion() { cushionSheet(); },
 };
+
+/* ---------- debt payoff planner ---------- */
+// Simulates day by day from today: paychecks and bills on their schedules, everyday spending at your
+// recent average, card and loan interest monthly. On each payday whatever is left above the cushion
+// and the bills due before the next payday goes to the debt at the top of the list.
+const STRATS = {
+  free: { name: 'Free up cash', sub: 'Pays off whatever frees the most monthly payment per dollar first' },
+  apr: { name: 'Highest APR', sub: 'Least interest overall (avalanche)' },
+  small: { name: 'Smallest balance', sub: 'Quick wins first (snowball)' },
+};
+function debtList() {
+  const b = balances();
+  return S.accounts.filter(a => isDebt(a) && !a.archived && !a.needsBalance).map(a => {
+    const bills = S.bills.filter(x => x.debt === a.id && !x.done);
+    const pay = bills.reduce((t, x) => t + x.amt * (x.freq === 'week' ? 4.33 : x.freq === '2week' ? 2.17 : x.freq === 'quarter' ? 1 / 3 : x.freq === 'year' ? 1 / 12 : 1), 0) || a.min || 0;
+    return { id: a.id, name: a.name, owed: Math.max(0, -b[a.id]), apr: +a.apr || 0, noApr: a.apr == null || a.apr === '', min: Math.round(pay), bills: bills.map(x => x.id), fee: a.fee || 0 };
+  }).filter(d => d.owed > 0);
+}
+// average everyday spending per day from main-account expenses that aren't bills (last 90 days)
+function spendPerDay() {
+  const from = dstr(new Date(Date.now() - 90 * 864e5)), p = primary().id;
+  const list = S.tx.filter(x => x.type === 'exp' && !x.bill && (x.acct || p) === p && x.date >= from && x.date <= today() && !/^(bills|loan|credit card|car)$/i.test(x.cat || ''));
+  if (!list.length) return 0;
+  const first = list.reduce((m, x) => x.date < m ? x.date : m, today()), days = Math.max(30, -daysFrom(first) + 1);
+  return list.reduce((t, x) => t + x.amt, 0) / days;
+}
+function planDebts(opts = {}) {
+  const strat = opts.strat || S.strat || 'free', cushion = opts.cushion ?? S.cushion ?? 0;
+  const debts = debtList().map(d => ({ ...d, left: d.owed, paidOn: null, interest: 0 }));
+  const byId = Object.fromEntries(debts.map(d => [d.id, d]));
+  const startOwed = debts.reduce((t, d) => t + d.owed, 0);
+  const p = primary().id, perDay = spendPerDay();
+  const its = items().filter(x => !x.acct || x.acct === p);
+  if (!debts.length) return { debts, none: true, perDay };
+  // every occurrence of every bill and income, up to 6 years out
+  const horizon = dstr(new Date(Date.now() + 6 * 365 * 864e5)), occ = {};
+  for (const x of its) { let d = x.next, n = 0; while (d && d <= horizon && (!x.end || d <= x.end) && n++ < 700) { (occ[d] ||= []).push(x); d = advance(x, d); } }
+  // debts with a minimum but no bill pay it monthly on the 1st
+  const loose = debts.filter(d => !d.bills.length && d.min);
+  const pays = Object.keys(occ).filter(d => occ[d].some(isPay)).sort();
+  let bal = totals().bal, low = bal, lowAt = today(), day = parse(today()), firstExtra = null, interest = 0, done = null, firstNeg = null;
+  const series = [], extras = [], order = [];
+  const rank = () => debts.filter(d => d.left > 0).sort(strat === 'apr' ? (a, b) => b.apr - a.apr || a.left - b.left
+    : strat === 'small' ? (a, b) => a.left - b.left : (a, b) => ((b.min + b.fee) / b.left) - ((a.min + a.fee) / a.left) || b.apr - a.apr);
+  const payDebt = (d, amt, ds) => { const x = Math.min(amt, d.left); d.left -= x; bal -= x; if (d.left <= 0.5 && !d.paidOn) { d.left = 0; d.paidOn = ds; order.push(d); } return x; };
+  for (let i = 0; i < 6 * 366; i++) {
+    const ds = dstr(day);
+    if (day.getDate() === 1) {
+      for (const d of debts) if (d.left > 0) { const int = d.left * d.apr / 1200 + d.fee; d.left += int; d.interest += int; interest += int; }
+      for (const d of loose) if (d.left > 0) payDebt(d, d.min, ds);
+      series.push({ m: ds.slice(0, 7), owed: debts.reduce((t, d) => t + d.left, 0) });
+    }
+    for (const x of occ[ds] || []) {
+      if (x.kind === 'income') bal += x.amt;
+      else if (x.debt && byId[x.debt]) { if (byId[x.debt].left > 0) payDebt(byId[x.debt], x.amt, ds); }   // freed once paid off
+      else bal -= x.amt;
+    }
+    bal -= perDay;
+    if (occ[ds]?.some(isPay)) {
+      // keep enough for bills and spending until the next payday, plus the cushion
+      const nextPay = pays.find(d => d > ds) || dstr(new Date(day.getTime() + 14 * 864e5));
+      let need = cushion + perDay * Math.round((parse(nextPay) - day) / 864e5);
+      for (const [d, list] of Object.entries(occ)) if (d > ds && d < nextPay) for (const x of list) if (x.kind !== 'income' && !(x.debt && byId[x.debt] && byId[x.debt].left <= 0)) need += x.amt;
+      let extra = Math.floor(bal - need);
+      const paid = [];
+      while (extra > 100) { const t = rank()[0]; if (!t) break; const x = payDebt(t, extra, ds); extra -= x; paid.push({ name: t.name, id: t.id, amt: x }); }
+      if (paid.length) { extras.push({ date: ds, paid }); if (!firstExtra) firstExtra = { date: ds, paid }; }
+      if (!firstExtra && ds >= today()) firstExtra = firstExtra || null;
+    }
+    if (bal < low) { low = bal; lowAt = ds; }
+    if (bal < 0 && !firstNeg) firstNeg = ds;
+    if (!done && debts.every(d => d.left <= 0)) { done = ds; break; }
+    day.setDate(day.getDate() + 1);
+  }
+  const nextPayday = pays.find(d => d >= today()) || null;
+  const forever = its.filter(x => x.kind === 'bill' && x.debt && !byId[x.debt] && S.accounts.find(a => a.id === x.debt && a.needsBalance) && !x.end);
+  return { debts, order, done, interest, low, lowAt, series, extras, startOwed, perDay, strat, cushion, nextPayday, firstNeg, forever,
+    thisPayday: extras.find(e => e.date === nextPayday) || null, missing: S.accounts.filter(a => isDebt(a) && !a.archived && a.needsBalance), noApr: debts.filter(d => d.noApr) };
+}
+const monthName = ds => new Date(ds + 'T12:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+function renderDebt() {
+  const P = planDebts(), el = $('debtBody');
+  const missing = P.missing || S.accounts.filter(a => isDebt(a) && !a.archived && a.needsBalance);
+  const fill = missing.length ? `<button class="pill" data-sheet="balances"><span><b>${missing.length} debt${missing.length > 1 ? 's' : ''} need a balance</b><span class="muted">They're left out of the plan until you add one</span></span><span class="link">Fill in ›</span></button>` : '';
+  if (P.none) { el.innerHTML = fill + `<div class="list"><div class="empty">No debts with a balance yet.<br>Add a card or loan in More › Accounts${missing.length ? ', or fill in the balances above' : ''}.</div></div>`; return; }
+  const owedNow = P.startOwed;
+  const head = P.done ? `<div class="muted">Debt-free by</div><div class="big money">${esc(monthName(P.done))}</div>
+      <div class="muted">${fmt(owedNow)} owed now · about ${fmt(Math.round(P.interest))} in interest and fees from here</div>`
+    : `<div class="muted">At this pace</div><div class="big" style="font-size:34px">Not paid off within 6 years</div><div class="muted">Your bills and spending use up each paycheck. Lower the cushion or add income to see a date.</div>`;
+  // total debt over time
+  const pts = P.series, mx = Math.max(owedNow, ...pts.map(s => s.owed), 1);
+  const line = pts.length > 1 ? `<svg class="spark" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true" style="height:70px"><polyline points="${[owedNow, ...pts.map(s => s.owed)].map((v, i, a) => `${(i / (a.length - 1) * 100).toFixed(1)},${(4 + (1 - v / mx) * 48).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--berry)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+      <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>Now</span><span>${P.done ? esc(monthName(P.done)) : ''}</span></div>` : '';
+  const tp = P.thisPayday, np = P.nextPayday;
+  const action = np ? (tp ? `<b>Payday ${esc(short(np))}: send extra</b>${tp.paid.map(x => `<div style="display:flex;justify-content:space-between"><span>${esc(x.name)}</span><b class="money">${fmt(Math.round(x.amt))}</b></div>`).join('')}<span class="muted">on top of the regular payments, keeping ${fmt(P.cushion)} in checking</span>`
+      : `<b>Payday ${esc(short(np))}: just the regular payments</b><span class="muted">Nothing extra yet. Bills before the following payday plus your ${fmt(P.cushion)} cushion use it up.</span>`) : '<b>Add your paycheck in Bills to get payday-by-payday steps.</b>';
+  const warn = P.firstNeg ? `<div class="proj" style="border-color:var(--red);margin-bottom:12px"><b class="late">Checking runs out around ${esc(short(P.firstNeg))}</b>
+      <span class="muted" style="display:block;margin-top:4px">At these amounts, bills plus everyday spending (${fmt(Math.round(P.perDay * 7))} a week) are more than what comes in, so the dates below can't really happen. Check that your paycheck amount in Bills is current${P.forever.length ? `, and add balances for the ${P.forever.length} plans above so their payments stop when they're paid off` : ''}.</span></div>` : '';
+  el.innerHTML = fill + warn + `<div class="proj">${head}${line}
+      <div class="split"><span><span class="muted">Lowest checking</span><br><b class="money ${P.low < 0 ? 'late' : ''}">${fmt(Math.round(P.low))}</b> <span class="muted">${esc(short(P.lowAt))}</span></span>
+        <span><span class="muted">Everyday spending</span><br><b class="money">${fmt(Math.round(P.perDay * 7))}</b><span class="muted">/week</span></span></div></div>
+    <div class="proj" style="margin-top:12px;display:grid;gap:6px">${action}</div>
+    <h3 style="font-size:17px;margin:20px 0 8px">How to pick the next debt</h3>
+    <div class="opts">${Object.entries(STRATS).map(([k, v]) => `<button data-strat="${k}" aria-pressed="${k === P.strat}">${v.name}</button>`).join('')}</div>
+    <p class="muted" style="margin:-4px 0 12px">${STRATS[P.strat].sub}</p>
+    <button class="pill" data-sheet="cushion"><span><b>Cushion: ${fmt(P.cushion)}</b><span class="muted">Always kept in checking before anything extra goes to debt</span></span><span class="link">Change</span></button>
+    ${P.noApr.length ? `<p class="muted late" style="margin:0 0 10px">${P.noApr.length} debt${P.noApr.length > 1 ? 's have' : ' has'} no APR, so no interest is counted for ${P.noApr.length > 1 ? 'them' : 'it'}.</p>` : ''}
+    <div class="date">Payoff order</div>
+    <div class="list">${[...P.order, ...P.debts.filter(d => !d.paidOn)].map((d, i) => `<button class="row" data-acct="${esc(d.id)}">
+      <span class="ic" style="background:${d.paidOn ? 'var(--mint)' : '#8a8a8a'}">${i + 1}</span>
+      <span class="mid"><b>${esc(d.name)}</b><span class="muted">${fmt(d.owed)} · ${d.noApr ? 'no APR' : d.apr + '%'}${d.min ? ' · ' + fmt(d.min) + '/mo' : ''}</span></span>
+      <span style="text-align:right"><b>${d.paidOn ? esc(monthName(d.paidOn)) : 'after 6 yrs'}</b></span></button>`).join('')}</div>`;
+  el.querySelectorAll('[data-strat]').forEach(b => b.onclick = () => act(s => { s.strat = b.dataset.strat; }));
+}
+// fill in many balances at once: a list of inputs, or paste "name, balance, APR" lines
+function balancesSheet() {
+  const debts = S.accounts.filter(a => isDebt(a) && !a.archived).sort((a, b) => (b.needsBalance ? 1 : 0) - (a.needsBalance ? 1 : 0) || a.name.localeCompare(b.name));
+  const b = balances();
+  openSheet(`<h3>Debt balances</h3>
+    <p class="muted" style="margin:-6px 0 12px">What you owe today on each one. APR is optional but makes the plan more accurate.</p>
+    <details style="margin-bottom:14px"><summary class="link" style="cursor:pointer">Paste a list instead</summary>
+      <p class="muted" style="margin:8px 0">One per line: <b>name, balance, APR</b>. Names must match.</p>
+      <textarea class="field" id="bPaste" rows="5" style="padding:10px;min-height:120px;font-size:14px" placeholder="Fortiva, 524.50, 35"></textarea>
+      <button class="go alt" id="bApply">Fill in from list</button><p class="muted" id="bMsg"></p></details>
+    ${debts.map((a, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px 64px;gap:8px;align-items:end">
+      <label class="l" for="db${i}" style="grid-column:1/-1;margin:6px 0 2px">${esc(a.name)}</label>
+      <input class="field" id="db${i}" inputmode="decimal" placeholder="Balance" value="${a.needsBalance ? '' : (Math.max(0, -b[a.id]) / 100).toFixed(2)}" style="margin:0">
+      <input class="field" id="dm${i}" inputmode="decimal" placeholder="Min" aria-label="${esc(a.name)} minimum payment" value="${a.min ? (a.min / 100).toFixed(2) : ''}" style="margin:0">
+      <input class="field" id="dr${i}" inputmode="decimal" placeholder="APR" aria-label="${esc(a.name)} APR" value="${a.apr ?? ''}" style="margin:0"></div>`).join('')}
+    <button class="go" id="bSave" style="margin-top:16px">Save balances</button>`);
+  $('bApply').onclick = () => {
+    let n = 0; const miss = [];
+    for (const line of $('bPaste').value.split('\n')) {
+      const parts = line.split(',').map(t => t.trim()); if (parts.length < 2 || !parts[0]) continue;
+      const i = debts.findIndex(a => a.name.toLowerCase() === parts[0].toLowerCase());
+      if (i < 0) { miss.push(parts[0]); continue; }
+      $('db' + i).value = parts[1].replace(/[$,]/g, ''); if (parts[2]) $('dr' + i).value = parts[2].replace('%', ''); n++;
+    }
+    $('bMsg').textContent = `Filled in ${n}.` + (miss.length ? ` No match for: ${miss.join(', ')}` : '') + ' Check them, then Save.';
+  };
+  $('bSave').onclick = () => {
+    const vals = debts.map((a, i) => {
+      const v = parseFloat(String($('db' + i).value).replace(/[$,\s]/g, '')), r = parseFloat($('dr' + i).value), m = toC($('dm' + i).value);
+      return { id: a.id, owe: isFinite(v) ? Math.round(v * 100) : null, apr: isFinite(r) ? r : null, min: m || null };
+    });
+    closeSheet();
+    act(s => {
+      const now = balances();
+      for (const v of vals) {
+        const a = s.accounts.find(z => z.id === v.id); if (!a) continue;
+        if (v.apr != null) a.apr = v.apr; if (v.min) a.min = v.min;
+        if (v.owe == null) continue;
+        a.start = (a.start || 0) + (v.owe - (-now[a.id])); a.needsBalance = false;
+      }
+    }, 'Balances saved');
+  };
+}
+function cushionSheet() {
+  openSheet(`<h3>Checking cushion</h3>
+    <p class="muted" style="margin:-6px 0 14px">PayDar keeps this much in checking after each payday's bills before suggesting anything extra for debt. A bigger cushion is safer if you have no overdraft protection.</p>
+    <input class="field" id="cuA" inputmode="decimal" value="${((S.cushion || 0) / 100).toFixed(2)}">
+    <div class="opts">${[150, 300, 500, 850, 1000].map(v => `<button data-cu="${v}">${fmt(v * 100)}</button>`).join('')}</div>
+    <button class="go" id="cuGo">Save</button>`, 'cuA');
+  $('sheetBody').querySelectorAll('[data-cu]').forEach(b => b.onclick = () => { $('cuA').value = b.dataset.cu; });
+  $('cuGo').onclick = () => { const raw = parseFloat(String($('cuA').value).replace(/[$,\s]/g, '')); const v = isFinite(raw) && raw >= 0 ? Math.round(raw * 100) : 0; closeSheet(); act(s => { s.cushion = v; }, 'Cushion saved'); };
+}
 
 /* ---------- import from Neko (CSV export) ---------- */
 function parseCSV(text) {
@@ -820,6 +991,7 @@ document.addEventListener('click', e => {
   else if (d.tx) SHEETS.tx(d.tx);
   else if (d.acct) SHEETS.account(d.acct);
   else if (d.tool === 'backup') location.href = 'api/export';
+  else if (d.tool === 'debt') tab('debt');
   else if (d.tool) SHEETS[d.tool]();
   else if (d.bill) SHEETS.billActions(d.bill);
 });
