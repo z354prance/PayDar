@@ -693,6 +693,20 @@ const SHEETS = {
   balances() { balancesSheet(); },
   cushion() { cushionSheet(); },
   taxadj() { taxAdjSheet(); },
+  taxstate() {
+    const yr = S.taxYear || String(new Date().getFullYear()), have = RULES?.years?.[yr]?.states || {};
+    const stubs = (S.tax?.stubs || []).slice().sort((a, b) => b.payDate.localeCompare(a.payDate)), fromStub = stubs[0] && STATE_CODES[stubs[0].state];
+    const cur = S.tax?.state || 'auto';
+    const opt = (code, label, sub) => `<button class="row" data-st="${code}"><span class="mid"><b>${label}</b><span class="muted">${sub}</span></span>${code === cur ? '<span class="pos" aria-label="Selected">✓</span>' : ''}</button>`;
+    const codes = Object.keys(STATE_NAMES).sort((a, b) => STATE_NAMES[a].localeCompare(STATE_NAMES[b]));
+    openSheet(`<h3>State for taxes</h3>
+      <p class="muted" style="margin:-6px 0 12px">Where you live and pay state income tax for ${esc(yr)}.</p>
+      <div class="list" style="margin-bottom:10px">${opt('auto', 'Use my pay stub', fromStub ? `${STATE_NAMES[fromStub]} on your latest stub` : 'No stub yet')}</div>
+      <input class="field" id="stQ" placeholder="Search states" aria-label="Search states" autocomplete="off">
+      <div class="list" id="stList">${codes.map(c => opt(c, STATE_NAMES[c], have[c]?.none ? 'No state income tax' : have[c] ? 'In the tax rules' : 'Not in the rules yet: federal only')).join('')}</div>`);
+    $('stQ').oninput = () => { const q = $('stQ').value.trim().toLowerCase(); $('stList').querySelectorAll('[data-st]').forEach(r => r.hidden = q && !STATE_NAMES[r.dataset.st].toLowerCase().startsWith(q) && r.dataset.st.toLowerCase() !== q); };
+    $('sheetBody').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const v = b.dataset.st; closeSheet(); act(s => { s.tax ||= {}; s.tax.state = v; }, v === 'auto' ? 'Using your pay stub’s state' : `State set to ${STATE_NAMES[v]}`); });
+  },
   fixbal() {
     const a = primary(), b = balances(), cur = b[a.id];
     openSheet(`<h3>Correct ${esc(a.name)} balance</h3>
@@ -1017,7 +1031,10 @@ function bracketTax(income, brackets) {
   }
   return Math.round(tax);
 }
-const STATE_CODES = { Kansas: 'KS', Missouri: 'MO', Oklahoma: 'OK', Nebraska: 'NE', Colorado: 'CO' };
+const STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+const STATE_CODES = Object.fromEntries(Object.entries(STATE_NAMES).map(([c, n]) => [n, c]));
+// the state to estimate: chosen in settings, else the one on the latest stub
+const taxState = last => (S.tax?.state && S.tax.state !== 'auto') ? S.tax.state : (last && STATE_CODES[last.state]) || null;
 function taxEstimate(year) {
   const T = S.tax || {}, stubs = (T.stubs || []).filter(s => s.payDate.startsWith(year)).sort((a, b) => a.payDate.localeCompare(b.payDate));
   const last = stubs[stubs.length - 1];
@@ -1038,12 +1055,14 @@ function taxEstimate(year) {
   const F = rules.federal.single, fedTaxable = Math.max(0, wages - F.std);
   out.fedTax = Math.max(0, bracketTax(fedTaxable, F.brackets) - out.credits);
   out.fedStd = F.std; out.fedTaxable = fedTaxable; out.fed = fedWh - out.fedTax;
-  const code = STATE_CODES[last.state] || T.state, St = code && rules.states?.[code]?.single;
-  if (St) {
+  const code = taxState(last), SR = code && rules.states?.[code], St = SR?.single;
+  out.stCode = code; out.stAuto = !(T.state && T.state !== 'auto');
+  if (SR?.none) { out.stName = SR.name; out.stNone = true; out.stStd = 0; out.stTaxable = 0; out.stTax = 0; out.st = stWh; }
+  else if (St) {
     const stTaxable = Math.max(0, wages - St.std - (St.exemption || 0));
     out.stCode = code; out.stName = rules.states[code].name; out.stStd = St.std + (St.exemption || 0); out.stTaxable = stTaxable;
     out.stTax = bracketTax(stTaxable, St.brackets); out.st = stWh - out.stTax;
-  } else out.stMissing = last.state || code || 'your state';
+  } else out.stMissing = (code && STATE_NAMES[code]) || last.state || 'Your state';
   return out;
 }
 function renderTax() {
@@ -1065,7 +1084,7 @@ function renderTax() {
       <div class="muted">${esc(yr)} estimate, ${E.year < now ? 'final year' : 'projected to Dec 31'}</div>
       <div class="big money">${total >= 0 ? fmt(total) + ' back' : fmt(-total) + ' owed'}</div>
       <div class="split"><span><span class="muted">Federal</span><br><b class="money">${res(E.fed)}</b></span>
-        ${E.st != null ? `<span><span class="muted">${esc(E.stName)}</span><br><b class="money">${res(E.st)}</b></span>` : `<span><span class="muted">State</span><br><b class="muted">${esc(E.stMissing)} not in rules</b></span>`}</div></div>
+        ${E.st != null ? `<span><span class="muted">${esc(E.stName)}</span><br><b class="money">${E.stNone && !E.st ? '<span class="muted">No state tax</span>' : res(E.st)}</b></span>` : `<span><span class="muted">State</span><br><b class="muted">${esc(E.stMissing)} not in rules</b></span>`}</div></div>
     <div class="proj" style="margin-top:12px">
       <b>From your ${esc(short(E.last.payDate))} stub</b>
       ${line('Taxable wages so far', fmt(E.last.taxable.ytd))}
@@ -1077,12 +1096,14 @@ function renderTax() {
       ${line('Tax on ' + fmt(E.fedTaxable), fmt(E.fedTax + E.credits))}
       ${E.credits ? line('Credits', '−' + fmt(E.credits)) : ''}
       ${line('Withheld (projected)', fmt(E.fedWh))}
-      ${E.st != null ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>
+      ${E.stNone ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>${line('No state income tax on wages', fmt(0))}${E.stWh ? line('Withheld (projected), all back', fmt(E.stWh)) : ''}` : E.st != null ? `<b style="display:block;margin-top:12px">${esc(E.stName)}</b>
       ${line('Standard deduction + exemption', '−' + fmt(E.stStd))}
       ${line('Tax on ' + fmt(E.stTaxable), fmt(E.stTax))}
       ${line('Withheld (projected)', fmt(E.stWh))}` : ''}
     </div>
-    <button class="pill" data-sheet="taxadj" style="margin-top:12px"><span><b>Adjust the projection</b><span class="muted">Checks left, bonuses still coming, tax credits</span></span><span class="link">Edit</span></button>
+    <button class="pill" data-sheet="taxstate" style="margin-top:12px"><span><b>State: ${esc(E.stName || E.stMissing || 'none')}</b><span class="muted">${E.stAuto ? 'From your pay stub' : 'Chosen in settings'}</span></span><span class="link">Change</span></button>
+    ${E.stMissing ? `<p class="muted late" style="margin:-4px 0 12px">${esc(E.stMissing)} isn't in the tax rules yet, so only federal is estimated. Rules can be added to tax-rules.json in your repo.</p>` : ''}
+    <button class="pill" data-sheet="taxadj"><span><b>Adjust the projection</b><span class="muted">Checks left, bonuses still coming, tax credits</span></span><span class="link">Edit</span></button>
     <p class="muted">An estimate for wages only, single filer. It doesn't include other income, other credits or itemized deductions. Not tax advice.</p>` + upload +
     `<div class="date">Stubs saved</div><div class="list">${(S.tax.stubs || []).filter(s => s.payDate.startsWith(yr)).sort((a, b) => b.payDate.localeCompare(a.payDate)).map(s => `<button class="row" data-stub="${esc(s.payDate)}"><span class="mid"><b>${esc(short(s.payDate))}</b><span class="muted">Gross ${fmt(s.gross.cur)} · YTD ${fmt(s.gross.ytd)}</span></span><span class="muted">Remove</span></button>`).join('')}</div>` + rulesNote;
   wire();
