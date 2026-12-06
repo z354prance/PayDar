@@ -4,9 +4,14 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#fff7f9",
- "theme_color": "#2b1b22",
+ "background_color": "#faf8f6",
+ "theme_color": "#faf8f6",
  "icons": [
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
   {
    "src": "icon-192.png",
    "sizes": "192x192",
@@ -23,5 +28,6 @@
    "type": "image/png",
    "purpose": "maskable"
   }
- ]
+ ],
+ "id": "./"
 }

@@ -1,5 +1,5 @@
 // Keeps the app shell available offline. Data always comes from the server (the app caches its own copy).
-const C = 'paydar-v21', SHELL = ['./', 'login.html', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'stub.js', 'theme.js'];
+const C = 'paydar-v22', SHELL = ['./', 'login.html', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'icon-512.png', 'stub.js', 'theme.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
