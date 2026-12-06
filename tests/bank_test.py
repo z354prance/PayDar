@@ -13,7 +13,7 @@ async def main():
     await pg.click('nav [data-tab=more]'); await w(); await pg.click('[data-sheet=account]'); await w()
     await pg.fill('#aN', 'Sample Card'); await pg.click('[data-t=credit]'); await w(200); await pg.fill('#aB', '231.50'); await pg.click('#aGo'); await w()
     today = datetime.date.today().isoformat()
-    await pg.click('nav [data-tab=bills]'); await w(); await pg.click('#v-bills .top [data-sheet=bill]'); await w()
+    await pg.click('nav [data-tab=home]'); await w(); await pg.click('#billsHd [data-sheet=bill]'); await w()
     await pg.fill('#bN', 'Phone'); await pg.fill('#bA', '65'); await pg.fill('#bD', today); await pg.click('#bGo'); await w()
     await pg.click('.fab'); await w(); await pg.fill('#aAmt', '12.40'); await pg.fill('#aNote', 'Corner Grocery'); await pg.click('#aGo'); await w()
     # connect

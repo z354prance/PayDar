@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>PayDar</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf8f6,#141113);--card:light-dark(#fff,#201b1e);--ink:light-dark(#1e1a1d,#f4eff1);--soft:light-dark(#6b6269,#a99fa6);--faint:light-dark(#9a9097,#7d737a);--line:light-dark(#ece5e8,#332b30);--berry:#d8326e;--berryBg:light-dark(#fff1f5,#3a1c28);--mintBg:light-dark(#e9f6f0,#14302a);--mint:light-dark(#12805c,#4fd6a4);--red:light-dark(#c2361f,#ff8b74)}
+:root{color-scheme:light dark;--bg:light-dark(#faf8f6,#141113);--card:light-dark(#fff,#201b1e);--ink:light-dark(#1e1a1d,#f4eff1);--soft:light-dark(#6b6269,#a99fa6);--faint:light-dark(#9a9097,#7d737a);--line:light-dark(#ece5e8,#332b30);--berry:#d8326e;--berryBg:light-dark(#fff1f5,#3a1c28);--mintBg:light-dark(#e9f6f0,#14302a);--amber:light-dark(#a35b00,#f2b04c);--amberBg:light-dark(#fff6e5,#33260f);--mint:light-dark(#12805c,#4fd6a4);--red:light-dark(#c2361f,#ff8b74)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
@@ -57,6 +57,78 @@ h2{font-size:22px;font-weight:800;margin-bottom:12px}
 .pill>span:first-child{flex:1;min-width:0}.pill b{display:block}.pill .link{flex:none;min-height:0;padding:0}
 .late{color:var(--red)}
 .desk-only{display:none}
+
+/* home hub */
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.top .acts{display:flex;gap:8px;align-items:center}
+.spill{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--mint);background:var(--mintBg);border-radius:10px;padding:0 10px;height:36px}
+.spill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.spill.off{color:var(--amber);background:var(--amberBg)}
+.bankbtn{position:relative;width:42px}.bankbtn b{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--berry);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+.hero{display:grid;gap:12px;margin-top:4px}
+.sumtop{display:flex;flex-direction:column;gap:12px}
+.sumlbl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--soft)}
+.stag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:7px}
+.stag.ok{color:var(--mint);background:var(--mintBg)}.stag.tight{color:var(--amber);background:var(--amberBg)}.stag.short{color:var(--red);background:light-dark(#fde7e3,#3c1a15)}
+.sumcard .big{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin-top:4px}
+.chk{display:block;text-align:left;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.chk-h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--soft)}.chk-e{color:var(--berry);font-weight:700}
+.chk b{display:block;font-size:21px;font-weight:800}.chk-s{display:block;font-size:12px;color:var(--faint)}
+.lowline{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--soft);min-height:44px}
+.lowline b{color:var(--ink)}.lowt{color:var(--berry);font-weight:700;white-space:nowrap}
+.drawer{margin-top:10px;padding:12px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dstats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.dstats span{display:block;font-size:11px;color:var(--faint)}.dstats b{font-size:14px}
+.dlbl{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--faint);margin:12px 0 6px;text-transform:uppercase}
+.cbars{display:flex;gap:5px;align-items:flex-end;flex-wrap:nowrap}
+.cbars>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cbars .v{font-size:10px;font-weight:700;color:var(--soft);white-space:nowrap}.cbars .d{font-size:9px;color:var(--faint);white-space:nowrap}
+.cbars .t{width:100%;height:64px;background:light-dark(#f1ecee,#2a2427);border-radius:10px;display:flex;align-items:flex-end;padding:3px;box-sizing:border-box}
+.cbars .f{width:100%;border-radius:7px;background:var(--berry)}.cbars .lo .f{background:#e0a23a}.cbars .lo .v{color:var(--amber)}.cbars .neg .f{background:var(--red)}.cbars .neg .v{color:var(--red)}
+.rucard{background:var(--berryBg);border-color:light-dark(#f6d3df,#5a2a3c)}
+.ru-h{display:flex;justify-content:space-between;align-items:center;font-size:13px}.ru-h b{color:var(--ink)}
+.ru-n{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:light-dark(#a8204f,#ff8fb4)}
+.ru-a{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px}.ru-a b{font-size:28px;font-weight:800}.ru-a .muted{font-size:13px}
+.ru-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ru-btns button{min-height:46px;border-radius:13px;font-weight:700;font-size:15px;white-space:nowrap;padding:0 8px}
+.ru-btns .ru-s{background:var(--berry);color:#fff}.ru-btns .ru-x{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.ru-btns button:disabled{opacity:.45}
+[hidden]{display:none!important}
+#ask .ask{display:flex;align-items:center;background:var(--amberBg);border:1px solid light-dark(#f5d9a8,#5a4220);border-radius:20px;padding:12px 10px 12px 14px;margin:4px 0 12px;gap:12px}
+#ask .ask .ai{width:34px;height:34px;border-radius:12px;background:light-dark(#ffe9c2,#4a3515);color:var(--amber);display:grid;place-items:center;flex:none}
+#ask .ask .ak{display:block;font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--amber)}
+#ask .ask>div{flex:1;min-width:0}
+#ask .ask .res{background:#c47a0a;color:#fff}#ask .ask .skp{color:var(--soft)}
+.bhd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 8px;margin:24px 2px 10px}
+.bhd h2{white-space:nowrap}.bhd .seg.mini{order:3;width:100%}
+@media (min-width:700px){.bhd .seg.mini{order:0;width:auto;margin-left:auto}}
+.bhd h2{font-size:18px;font-weight:800;margin:0}
+.bhd .acts{display:flex;gap:8px;align-items:center}
+.seg.mini{margin:0;padding:3px}.seg.mini button{min-height:34px;font-size:13px;padding:0 10px}
+.plus{width:36px;height:36px;font-size:22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plist{display:grid;gap:12px;align-items:start}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;align-self:flex-start}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--bg);font-size:14px;font-weight:800;gap:8px}
+.ph .r{font-weight:700}
+.ph.pay{background:var(--mintBg);color:light-dark(#0d5c42,#8fe0bf);text-align:left;width:100%}
+.ph.pay .ic2{width:28px;height:28px;border-radius:10px;background:var(--mint);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
+.ph.pay .mid{flex:1;min-width:0}.ph.pay small{display:block;font-size:12px;font-weight:500;white-space:normal}
+.ph.pay .amt{color:var(--mint);font-size:15px}
+.brow{display:flex;align-items:center;gap:12px;padding:0 14px 0 8px;border-top:1px solid var(--line);min-height:64px}
+.tick{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.tick span{width:22px;height:22px;border-radius:8px;border:2px solid light-dark(#cfc5ca,#5a4f55);box-sizing:border-box;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.tick:hover span{border-color:var(--berry)}
+.brow .bmain{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:60px}
+.brow .mid{flex:1;min-width:0}.brow .mid b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}.brow .mid b span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .mid .muted{display:block;font-size:12px}
+.brow .r{text-align:right}.brow .r b{display:block;font-size:15px}.brow .r small{display:block;font-size:12px;color:var(--faint)}.brow .r small.lo{color:var(--amber);font-weight:700}.brow .r small.neg{color:var(--red);font-weight:700}
+.atag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;color:light-dark(#1f6aa5,#8cc4f2);background:light-dark(#e7f1fb,#1a2a3a);flex:none}
+.pempty{padding:18px 14px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+.ptitle{font-size:28px;font-weight:800;letter-spacing:-.6px;margin:0 4px 12px}
+.have3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.have3 div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}.have3 span{display:block;font-size:12px;font-weight:700;color:var(--soft)}.have3 b{display:block;font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar{height:6px;border-radius:3px;background:light-dark(#f1ecee,#2a2427);margin-top:6px}.pbar i{display:block;height:100%;border-radius:3px;background:var(--berry)}
+.rowp{display:block!important}.rowp .rr{display:flex;justify-content:space-between;align-items:center;gap:12px}.rowp small{display:block;font-size:11px;color:var(--faint);margin-top:6px}
 .steps{margin:0 0 12px 20px;font-size:15px;line-height:1.5}.steps li{margin-bottom:4px}
 .bkrow{align-items:flex-start}.bkrow input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--ink);flex:none}
 .catsel{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:4px 8px;min-height:34px}
@@ -176,7 +248,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
 .track{height:12px;background:var(--bg);border-radius:99px;overflow:hidden}.track i{display:block;height:100%;border-radius:99px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;z-index:20;width:max-content;max-width:92vw}
 .toast button{background:#ffc23d;color:#2b1b22;border-radius:10px;padding:0 12px;min-height:36px;font-weight:800}
-.sync{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:12px;font-size:12px;font-weight:700;color:var(--soft)}
+.sync{display:none}
 
 .brand{display:none}
 .col-b h2.first{margin-top:24px}
@@ -208,9 +280,8 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:0 
   nav .fab{order:-1;width:100%;height:50px;border-radius:14px;margin:0 0 18px;font-size:24px;font-weight:400;gap:8px;display:flex;flex-direction:row;align-items:center;justify-content:center}
   nav .fab::after{content:"Add";font-size:16px;font-weight:700}
   nav button:not(.fab){flex-direction:row;justify-content:flex-start;gap:14px;padding:0 14px;min-height:48px;font-size:15px}
-  #v-home:not([hidden]),#v-bills:not([hidden]),#v-more:not([hidden]){display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 48px;align-items:start}
+  #v-more:not([hidden]){display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 48px;align-items:start}
   .view>.top{grid-column:1/-1}
-  #v-bills .col-a{position:sticky;top:32px;margin-top:22px}
   #v-more .col-b{margin-top:12px}#v-more .tiles{grid-template-columns:1fr;max-width:340px}
   #v-debt,#v-tax,#v-history,#v-settings{max-width:820px}
   .toast{left:calc(50% + 116px)}
@@ -226,6 +297,12 @@ nav .desk{display:none}
   nav svg{flex:none}
   .desk-only{display:block}
   .top .iconbtn[data-tab=settings],.hello img{display:none}
+  #v-home:not([hidden]){display:block!important;max-width:1180px}
+  .hello{font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-.5px}
+  .hero{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+  .sumtop{flex-direction:row;justify-content:space-between;align-items:flex-start}
+  .chk{width:auto;min-width:220px}
+  .sumcard .big{font-size:60px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -234,40 +311,32 @@ nav .desk{display:none}
 <div class="sync" id="sync"></div>
 <main>
   <section class="view" id="v-home">
-    <header class="top"><span class="hello"><img src="icon-192.png" alt=""><span id="todayLbl"></span></span><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
-    <div class="col-a">
-      <div id="ask"></div>
-      <div id="bankHome"></div>
-      <button class="safe" data-tab="bills">
-        <span class="muted">Safe to spend</span>
-        <span class="big money" id="safe">$0.00</span>
-        <span class="muted" id="safeSub"></span>
-      </button>
-      <div class="duo">
-        <button data-sheet="fixbal" aria-label="Checking balance, tap to correct"><span class="muted" id="balLbl">Checking</span><b class="money" id="bal">$0.00</b></button>
-        <button data-tab="bills"><span class="muted" id="dueLbl">Bills before payday</span><b class="money" id="due">$0.00</b></button>
+    <header class="top"><span class="hello"><img src="icon-192.png" alt=""><span id="todayLbl"></span></span>
+      <span class="acts"><span class="spill" id="syncPill"><i></i><span>Synced</span></span><button class="iconbtn bankbtn" data-sheet="bankReview" id="bankBtn" aria-label="Bank feed" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg><b id="bankN"></b></button><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></header>
+    <div id="ask"></div>
+    <div class="hero">
+      <div class="card sumcard">
+        <div class="sumtop">
+          <div><div class="sumlbl"><span>Safe to spend</span><span class="stag" id="safeTag"></span></div>
+            <div class="big money" id="safe">$0.00</div></div>
+          <button class="chk" data-sheet="fixbal" aria-label="Checking balance, tap to correct">
+            <span class="chk-h"><span id="balLbl">Checking</span><span class="chk-e">Edit</span></span>
+            <b class="money" id="bal">$0.00</b><span class="chk-s" id="balSet"></span></button>
+        </div>
+        <button class="lowline" id="lowBtn" aria-expanded="false"><span id="safeSub"></span><span class="lowt" id="lowT">Chart ▾</span></button>
+        <div class="drawer" id="drawer" hidden></div>
       </div>
-      <div class="ru" id="ru">
-        <span class="coin" aria-hidden="true"></span>
-        <span class="ru-t"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></span>
-        <button class="ru-x" id="cancel">Return</button><button class="ru-s" id="move">Save</button>
+      <div class="card rucard" id="ru">
+        <div class="ru-h"><span class="ru-n"><span class="coin" aria-hidden="true"></span>Round-ups</span><span class="muted" id="ruSav"></span></div>
+        <div class="ru-a"><b class="money" id="bAmt">$0.00</b><span class="muted" id="bCount"></span></div>
+        <div class="ru-btns"><button class="ru-s" id="move">Save to savings</button><button class="ru-x" id="cancel">To checking</button></div>
       </div>
-      <div class="date"><span id="soonLbl">Before payday</span><button class="link" data-tab="bills">All bills</button></div>
-      <div id="soon"></div>
     </div>
-    <div class="col-b desk-only">
-      <div class="date"><span>Recent</span><button class="link" data-tab="history">See all</button></div>
-      <div class="list" id="recent"></div>
-    </div>
-  </section>
-
-  <section class="view" id="v-bills" hidden>
-    <header class="top"><h1>Bills</h1><span class="acts"><button class="iconbtn" id="calBtn" aria-label="Calendar view" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button><button class="dark" data-sheet="bill">Add bill</button></span></header>
-    <div class="col-a desk-only"><div class="proj" id="proj"></div></div>
-    <div class="col-b">
-      <div id="bills"></div>
-      <div class="foot" id="billsFoot"></div>
-    </div>
+    <div class="bhd" id="billsHd"><h2>Bills &amp; paychecks</h2>
+      <span class="seg mini"><button id="bvPay" aria-pressed="true">Pay periods</button><button id="calBtn" aria-pressed="false">Calendar</button></span>
+      <span class="acts"><button class="iconbtn plus" data-sheet="bill" aria-label="Add bill or paycheck">+</button></span></div>
+    <div id="bills"></div>
+    <div class="foot" id="billsFoot"></div>
   </section>
 
   <section class="view" id="v-history" hidden>
@@ -281,11 +350,10 @@ nav .desk{display:none}
   <section class="view" id="v-more" hidden>
     <header class="top"><h1>Accounts</h1><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
     <div class="col-a">
-      <div class="have" id="netWorth"></div>
+      <div id="netWorth"></div>
       <div id="accts"></div>
       <button class="link addline" data-sheet="account">+ Add account</button>
     </div>
-    <div class="col-b"><div class="tiles" id="tiles"></div></div>
   </section>
 
   <section class="view set" id="v-settings" hidden>
@@ -294,14 +362,14 @@ nav .desk{display:none}
   </section>
 
   <section class="view" id="v-debt" hidden>
-    <header class="top"><button class="back" data-tab="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Accounts</button><button class="link" data-sheet="balances">Balances</button></header>
-    <h2>Debt payoff</h2>
+    <header class="top"><h1>Planner</h1><span class="acts"><button class="link" data-sheet="balances">Balances</button><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></header>
+    <div class="seg"><button data-tab="debt" aria-pressed="true">Debt payoff</button><button data-tab="tax" aria-pressed="false">Taxes</button></div>
     <div id="debtBody"></div>
   </section>
 
   <section class="view" id="v-tax" hidden>
-    <header class="top"><button class="back" data-tab="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Accounts</button></header>
-    <h2>Taxes</h2>
+    <header class="top"><h1>Planner</h1><button class="iconbtn" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+    <div class="seg"><button data-tab="debt" aria-pressed="false">Debt payoff</button><button data-tab="tax" aria-pressed="true">Taxes</button></div>
     <div id="taxBody"></div>
   </section>
 </main>
@@ -309,10 +377,10 @@ nav .desk{display:none}
 <nav>
   <a class="brand" href="./" aria-label="PayDar home"><img src="icon-192.png" alt=""><span>Pay<b>Dar</b></span></a>
   <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button data-tab="bills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Bills</button>
-  <button class="fab" data-sheet="add" aria-label="Add">+</button>
   <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
+  <button class="fab" data-sheet="add" aria-label="Add">+</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Accounts</button>
+  <button data-tab="debt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Planner</button>
   <button class="desk push" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 

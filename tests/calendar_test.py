@@ -14,7 +14,7 @@ async def main():
     w=lambda t=400: pg.wait_for_timeout(t)
     await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
     await pg.set_input_files('#iFile', 'tests/sample-neko.csv'); await w(800); await pg.fill('#ib0','600'); await pg.click('#iGo'); await w(1200)
-    await pg.click('nav [data-tab=bills]'); await w(); await pg.click('#calBtn'); await w()
+    await pg.click('nav [data-tab=home]'); await w(); await pg.click('#calBtn'); await w()
     pay = await pg.evaluate("S => 0", None)
     days = await pg.eval_on_selector_all('.cd', 'e=>e.filter(x=>x.querySelector(".p")).map(x=>x.dataset.cd)')
     print('paydays shown:', days)

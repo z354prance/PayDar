@@ -14,7 +14,7 @@ async def main():
     w=lambda t=400: pg.wait_for_timeout(t)
     await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
     await pg.set_input_files('#iFile', 'tests/sample-neko.csv'); await w(800); await pg.fill('#ib0','600'); await pg.fill('#ib1','75'); await pg.click('#iGo'); await w(1200)
-    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tool=debt]'); await w()
+    await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('nav [data-tab=debt]:visible'); await w()
     await pg.click('#v-debt [data-sheet=balances]'); await w()
     await pg.click('#sheetBody details summary'); await pg.fill('#bPaste', 'Sample Card, 1850, 29.99\nCouch Plan, 170, 0\nCar Loan, 8400, 11.5\nNope, 1, 1'); await pg.click('#bApply'); await w()
     print('paste:', await pg.inner_text('#bMsg'))

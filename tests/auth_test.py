@@ -15,7 +15,7 @@ async def main():
     print('bad code:', await pg.inner_text('#sErr'))
     await pg.fill('#sCode','test'); await pg.click('#sGo'); await w(1500); print('after setup ->', pg.url.split('/')[-1] or 'app')
     # balance correction from Home
-    await pg.click('.duo [data-sheet=fixbal]'); await w(); await pg.fill('#fbA','1234.56'); await pg.click('#fbGo'); await w(900)
+    await pg.click('.chk'); await w(); await pg.fill('#fbA','1234.56'); await pg.click('#fbGo'); await w(900)
     print('balance now:', await pg.inner_text('#bal'))
     # add a person
     await pg.click('nav [data-tab=more]'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.screenshot(path=f'{OUT}/a-settings.png', full_page=True)

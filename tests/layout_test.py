@@ -18,16 +18,16 @@ async def main():
       if i == 0:
         await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tab=settings]'); await w(); await pg.click('[data-tool=import]'); await w()
         await pg.set_input_files('#iFile', 'tests/sample-neko.csv'); await w(800); await pg.fill('#ib0', '600'); await pg.fill('#ib1', '75'); await pg.click('#iGo'); await w(1200)
-        await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tool=debt]'); await w(); await pg.click('#v-debt [data-sheet=balances]'); await w()
+        await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('nav [data-tab=debt]:visible'); await w(); await pg.click('#v-debt [data-sheet=balances]'); await w()
         await pg.click('#sheetBody details summary'); await pg.fill('#bPaste', 'Sample Card, 1850, 29.99\nCouch Plan, 170, 0\nCar Loan, 8400, 11.5'); await pg.click('#bApply'); await pg.click('#bSave'); await w(1000)
         for n, a in [('Coffee Spot', '4.85'), ('Corner Grocery', '61.37')]:
           await pg.click('.fab'); await w(); await pg.fill('#aNote', n); await pg.fill('#aAmt', a); await pg.click('#aGo'); await w(500)
       hide = lambda: pg.evaluate("document.getElementById('toast').hidden=true")
-      for tab in ['home', 'bills', 'history', 'more', 'settings']:
+      for tab in ['home', 'history', 'more', 'debt', 'settings']:
         await pg.click(f'nav [data-tab={tab}]:visible' if tab != 'settings' else '[data-tab=settings]:visible >> nth=0'); await w(600); await hide()
         await pg.screenshot(path=f'{OUT}/L-{name}-{tab}.png')
-      await pg.click('nav [data-tab=bills]:visible'); await w(); await pg.click('#calBtn'); await w(); await hide(); await pg.screenshot(path=f'{OUT}/L-{name}-cal.png'); await pg.click('#calBtn'); await w()
-      await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('#v-more [data-tool=debt]')
+      await pg.click('nav [data-tab=home]:visible'); await w(); await pg.click('#calBtn'); await w(); await hide(); await pg.screenshot(path=f'{OUT}/L-{name}-cal.png'); await pg.click('#calBtn'); await w()
+      await pg.click('nav [data-tab=more]:visible'); await w(); await pg.click('nav [data-tab=debt]:visible')
       await w(800); await hide(); await pg.screenshot(path=f'{OUT}/L-{name}-debt.png')
       await pg.click('.fab'); await w(500); await pg.screenshot(path=f'{OUT}/L-{name}-add.png')
       await ctx.close()

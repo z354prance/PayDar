@@ -13,8 +13,8 @@ async def main():
     await pg.goto(U); await w(900)
 
     async def add_bill(name, amt, due, pays, owed, apr=None, end=None):
-      await pg.click('nav [data-tab=bills]:visible'); await w()
-      await pg.click('#v-bills .top [data-sheet=bill]'); await w()
+      await pg.click('nav [data-tab=home]:visible'); await w()
+      await pg.click('#billsHd [data-sheet=bill]'); await w()
       await pg.fill('#bN', name); await pg.fill('#bA', amt); await pg.fill('#bD', due)
       await pg.click(f'[data-p={pays}]'); await w(200)
       has_apr = await pg.locator('#bR').count()
@@ -45,7 +45,7 @@ async def main():
 
     # pay the plan four times: it moves to Paid off and the bill stops
     for _ in range(4):
-      await pg.click('nav [data-tab=bills]:visible'); await w()
+      await pg.click('nav [data-tab=home]:visible'); await w()
       if await pg.locator('[data-bv=all]').count(): await pg.click('[data-bv=all]'); await w(300)
       await pg.click('#bills [data-bill]:has-text("Sample Klarna")'); await w()
       await pg.click('#pGo'); await w(700)

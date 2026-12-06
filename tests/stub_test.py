@@ -26,7 +26,7 @@ async def main():
     st=json.loads(await pg.evaluate("fetch('api/state').then(r=>r.text())"))
     t=[x for x in st['tx'] if x.get('stub')]; print('tx with stub:', [(x['date'],x['amt']) for x in t], 'paycheck amt:', [x['amt'] for x in st['bills'] if x['name']=='Paycheck'])
     # 2) mark the next paycheck received with a stub (dates won't match: warning, record off)
-    await pg.click('nav [data-tab=bills]'); await w(); await pg.click('[data-bv=all]'); await w(); await pg.click('#bills .row:has-text("Paycheck")'); await w()
+    await pg.click('nav [data-tab=home]'); await w(); await pg.click('[data-bv=all]'); await w(); await pg.click('#bills .row:has-text("Paycheck")'); await w()
     await pg.set_input_files('#pStub', 'tests/sample-stub.pdf'); await pg.wait_for_selector('#stGo', timeout=20000); await w()
     await pg.screenshot(path=f'{OUT}/stub-bill.png')
     print('bill sheet:', (await pg.inner_text('#sheetBody')).split('\n')[:4], 'record on?', await pg.get_attribute('[data-so=record]','aria-checked'))

@@ -19,7 +19,7 @@ async def main():
     await pg.evaluate("document.getElementById('toast').hidden=true")
     await pg.screenshot(path=f'{OUT}/n2.png')
     await pg.click('nav [data-tab=home]'); await w(); await pg.screenshot(path=f'{OUT}/n3.png')
-    await pg.click('nav [data-tab=bills]'); await w(); await pg.screenshot(path=f'{OUT}/n4.png')
+    await pg.click('nav [data-tab=home]'); await w(); await pg.screenshot(path=f'{OUT}/n4.png')
     st=json.loads(await pg.evaluate("fetch('api/state').then(r=>r.text())"))
     print('tx',len(st['tx']),'bills',len([x for x in st['bills'] if x['kind']=='bill']),'income',[(x['name'],x['freq'],x['next'],x['paycheck'],x['amt']) for x in st['bills'] if x['kind']=='income'])
     print('accounts',len(st['accounts']),[(a['name'],a['type']) for a in st['accounts']][:4])
