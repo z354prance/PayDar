@@ -1,5 +1,7 @@
 # PayDar
 
+> Picking up this project? Start with [docs/HANDOFF.md](docs/HANDOFF.md): what PayDar does, how it's built, the owner's preferences, and open items.
+
 <img src="public/icon-192.png" width="96" alt="PayDar icon">
 
 A small self-hosted bill tracker and expense log with round-up savings, built for your phone.
